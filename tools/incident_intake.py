@@ -74,6 +74,7 @@ def implementation_hashes():
         "oops-backend/src/main/java/com/example/oops/analyzer/ContextReferenceBalance.java",
         "oops-backend/src/main/java/com/example/oops/analyzer/StructuredContextSearch.java",
         "oops-backend/src/main/java/com/example/oops/analyzer/CandidateReviewEngine.java",
+        "oops-backend/src/main/java/com/example/oops/analyzer/VerificationContract.java",
         "oops-backend/src/experiment/java/com/example/oops/analyzer/IncidentSelectorImpactAudit.java",
         "oops-backend/src/experiment/java/com/example/oops/analyzer/CasebookImpactAudit.java",
         "oops-backend/src/main/resources/application.yml",

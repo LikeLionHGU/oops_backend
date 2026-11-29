@@ -37,6 +37,7 @@
   },
   "baselineSources": [
     "oops-backend/src/main/java/com/example/oops/analyzer/CandidateReviewEngine.java",
+    "oops-backend/src/main/java/com/example/oops/analyzer/VerificationContract.java",
     "oops-backend/src/main/java/com/example/oops/analyzer/ReviewJudgmentPolicy.java",
     "oops-backend/src/main/resources/application.yml",
     "datasets/controversy/guidelines/runtime.json"

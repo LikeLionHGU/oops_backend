@@ -15,6 +15,17 @@ import build_incident_dataset as builder
 from test_incident_publish import setup
 
 
+def test_production_verification_contract_is_bound_in_intake_and_evaluation_plans():
+    import incident_intake
+    repo = Path(__file__).resolve().parents[2]
+    name = "oops-backend/src/main/java/com/example/oops/analyzer/VerificationContract.java"
+    expected = tool.digest((repo / name).read_bytes())
+    assert tool.implementation_hashes()[name] == expected
+    assert incident_intake.implementation_hashes()[name] == expected
+    registry = json.loads((repo / "tools/evaluation-suites.json").read_bytes())
+    assert name in registry["baselineSources"]
+
+
 def save(root, name, value):
     path = root / name; path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(tool.encoded(value))
