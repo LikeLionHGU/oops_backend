@@ -7,9 +7,9 @@
 ## 현재 근황 (2026-11-29)
 
 - **구조 정리:** 운영은 `src/main`, 실험 도구는 `src/experiment`, JUnit 검증은 `src/test`로 분리했다. 실험 전용 클래스 16개를 운영 영역에서, 도구·보조 클래스 79개를 테스트 영역에서 이동했다. 이번 분리에서는 판단 프롬프트·런타임 사전·정답 자료를 바꾸지 않았다.
-- **검증:** 기본 Java **1,337건**, 현행 비공개 자료 계약 **35건**, Python 사례/사건 추가·감사·통합 **91건** 통과. 실제 배포 JAR 분리 검사도 통과했다. 과거 재현 **17건 중 14실패·3미실행**, 전체 `datasetTest` **52건 중 35통과·14실패·3미실행**은 11/28 기록이며 이번에 재실행하지 않았다. Python 분석 서버 133건 통과는 11/22 기록이다.
-- **이번 정리:** 원문 관계 전달(L4-4)까지 최종 근거·상황 우선·행위/관계 기록(L5-1~3)과 함께 운영에서 격리했다. Spring은 기본 탐색·검증만 사용하며 옛 활성화 설정은 시작 시 거부한다. 연구 실행기·전용 검사·과거 응답 읽기는 보존하되 저장 필드가 실험을 자동 선택하지 못하게 했다. 기본 프롬프트·사례집·OCR은 변경하지 않았다. [단계별 리뷰](docs/reviews/분석-파이프라인-단계별-리뷰.md)에 변경과 검증 한계를 기록했다.
-- **다음:** 역사 재현 17건을 당시 조건 복원 또는 보관 전용으로 분류하고, 재생성 데이터의 정리 대상을 확정한다. 규칙 후보 보충은 OFF로 보존한다. 데이터 물리 정리는 정확한 목록과 승인 후 진행한다.
+- **검증:** 기본 Java **1,337건**, 현행 비공개 자료 계약 **35건**, Python 사례/사건 추가·감사·통합 91건＋역사 목록 도구 12건으로 **103건** 통과. Java 결과는 이번 소스 변경이 없어 UP-TO-DATE로 확인했고 실제 배포 JAR 분리 검사는 재실행했다. 과거 재현은 11/29 재실행에서도 **17건 중 14실패·3미실행**이다. 전체 `datasetTest` **52건 중 35통과·14실패·3미실행**과 Python 분석 서버 133건 통과는 각각 11/28, 11/22 기록이다.
+- **이번 정리:** L4-4/L5 운영 격리 후, 역사 재현 17건을 **복원용 7건·기록 보관용 10건**으로 분류했다. 연결 파일 37개와 핵심 사전 4개의 고정 해시를 확인했다. 목록 검사는 분류 완료와 실제 테스트 통과를 별도로 표시한다. 원문·승인·실험 결과 및 기존 테스트를 삭제하거나 실패를 숨기지 않았다. [단계별 리뷰](docs/reviews/분석-파이프라인-단계별-리뷰.md)에 복원 절차와 한계를 기록했다.
+- **다음:** 재생성 데이터의 용량·역참조·복원 가능성을 확인해 정리 대상을 확정한다. 실제 이동·삭제는 정확한 목록과 승인 후 진행하며 원장·전사·승인·동결 결과는 보존한다. 규칙 후보 보충은 OFF로 유지한다.
 
 서버 이전 설정에 `CANDIDATE_SOURCE_RELATIONS_ENABLED`, `FINAL_REVIEW_BASIS_ENABLED`, `SITUATION_FIRST_VERIFICATION_ENABLED`, `SOURCE_UNDERSTANDING_ENABLED`가 true라면 제거하거나 false로 바꿔야 한다. YAML에 남은 항목은 호환 오류 안내용이며 서버에서 이 실험을 켜는 스위치가 아니다. 기본 false로 사용하던 서버는 설정 변경이 필요 없다.
 
@@ -183,13 +183,23 @@ OPENAI_API_KEY= GROQ_API_KEY= bash ./gradlew clean check --offline
 OPENAI_API_KEY= GROQ_API_KEY= bash ./gradlew currentDatasetTest --offline
 
 # 역사 재현 조건 검사. 현재 14실패·3미실행이며 통과로 간주하지 않는다.
-OPENAI_API_KEY= GROQ_API_KEY= bash ./gradlew historicalDatasetTest --offline
+OPENAI_API_KEY= GROQ_API_KEY= bash ./gradlew historicalDatasetTest --offline --rerun-tasks
 
 # 기존 전체 비공개 감사 명령도 유지한다. 위 두 범위의 합집합이며 현재 실패한다.
 OPENAI_API_KEY= GROQ_API_KEY= bash ./gradlew datasetTest --offline
 ```
 
 각 결과는 `oops-backend/build/reports/tests/<태스크>/index.html`에 남는다. `currentDatasetTest` 통과는 과거 실험 재현 성공이나 모델 정확도 검증을 의미하지 않는다. 세 데이터 태스크 모두 비공개 `datasets/controversy` 폴더가 필요하며, `check`에는 자동 포함하지 않는다.
+
+역사 검사 실행이 실패로 끝나도 다음 명령은 **별도로** 실행할 수 있다(`&&`로 연결하지 않는다). 파일명은 새 이름을 쓰며 기존 보고서를 덮어쓰지 않는다.
+
+```bash
+cd /Users/im_inwook/dev/oops_backend
+python tools/audit_historical_replays.py --output oops-backend/build/reports/historical-lifecycle-new.json
+python -m pytest -q tools/tests/test_audit_historical_replays.py
+```
+
+수명 목록은 [`tools/historical-replays.json`](tools/historical-replays.json)이다. `inventoryComplete=true`는 17건/자료 목록이 맞는다는 뜻일 뿐이며, 실제 상태는 `historicalTestsAllPassed=false`, 14실패·3건너뜀으로 보존한다. 이 명령은 모델을 부르거나 snapshot·라벨·유효기간을 수정하지 않는다. `ARCHIVE_ONLY`도 기존 명시 역사 검사에서 자동 제외하지 않는다.
 
 `src/experiment`는 배포 대상이 아니다. 실행 태스크는 `gradle/experiments.gradle`에 있으며 기존 이름·인자·동의/비용 검사를 유지한다. `test`·`check`·`bootRun`은 유료 실행 태스크를 호출하지 않는다. JUnit에서 실험 도구를 검증하는 것과 실제 모델 시험은 별개다. 과거 동결 계획은 새 소스 해시와 달라질 수 있으며, 이를 재승인 없이 실행하도록 우회하지 않는다.
 
