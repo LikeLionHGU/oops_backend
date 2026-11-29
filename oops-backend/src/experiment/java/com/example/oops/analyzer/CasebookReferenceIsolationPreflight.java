@@ -141,7 +141,7 @@ public final class CasebookReferenceIsolationPreflight {
                 ContentGenre.GENERAL, List.of(), List.of(), review);
         var result = CandidateReviewEngine.run(client, context,
                 new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false,
+                new CandidateReviewEngine.RunOptions(24, 0, ProposalContract.BASELINE,
                         VerificationContract.BASELINE, false));
         check(client.providerCalls == 0, "Provider call attempted during offline capture");
         check(result.diagnostics() != null && result.diagnostics().candidatePipeline() != null,

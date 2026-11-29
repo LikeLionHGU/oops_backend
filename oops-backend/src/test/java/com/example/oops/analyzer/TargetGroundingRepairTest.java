@@ -186,7 +186,7 @@ class TargetGroundingRepairTest {
                             List.of(new VisualContextReviewer.Observation("scene-0", "상점이 보인다")), "원문과 제공한 화면을 대조한다"));
                 });
         var r = CandidateReviewEngine.run(f.client, v.context(), new CandidateReviewEngine.RunServices(v.reviewer, null, null),
-                new CandidateReviewEngine.RunOptions(24, 8, false, VerificationContract.BASELINE, false));
+                new CandidateReviewEngine.RunOptions(24, 8, ProposalContract.BASELINE, VerificationContract.BASELINE, false));
         assertThat(r.findings()).isEmpty();
         assertThat(r.diagnostics().candidatePipeline().repairCalls()).isEqualTo(2);
         assertThat(r.diagnostics().candidatePipeline().verificationCalls()).isEqualTo(4);
@@ -212,7 +212,7 @@ class TargetGroundingRepairTest {
                 .thenReturn(Optional.of(new VisualContextReviewer.Response("candidate-3", bad,
                         List.of(new VisualContextReviewer.Observation("scene-0", "상점이 보인다")), "실제 화면과 발언 대조")));
         var r = CandidateReviewEngine.run(f.client, v.context(), new CandidateReviewEngine.RunServices(v.reviewer, null, null),
-                new CandidateReviewEngine.RunOptions(24, 8, false, VerificationContract.BASELINE, false));
+                new CandidateReviewEngine.RunOptions(24, 8, ProposalContract.BASELINE, VerificationContract.BASELINE, false));
         var d = r.diagnostics().candidatePipeline();
         assertThat(r.findings()).isEmpty();
         assertThat(d.repairCalls()).isEqualTo(2);

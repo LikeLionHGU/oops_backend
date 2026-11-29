@@ -469,7 +469,7 @@ public final class CasebookReferenceIsolationModelTrial {
                 long started = System.nanoTime();
                 TextReviewEngine.Result result = CandidateReviewEngine.run(client, context,
                         new CandidateReviewEngine.RunServices(null, library, null),
-                        new CandidateReviewEngine.RunOptions(24, 0, false,
+                        new CandidateReviewEngine.RunOptions(24, 0, ProposalContract.BASELINE,
                                 VerificationContract.BASELINE, false));
                 var usage = client.videoUsage();
                 usageUsd[0] += usage.costUsd();

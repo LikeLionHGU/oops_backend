@@ -114,7 +114,8 @@ tasks.register('verifyRuntimeSeparation') {
         // Retired production contracts must stay out even if a future edit moves a source back to main.
         def retiredContracts = ['FinalReviewBasisContract', 'SituationFirstVerification',
                 'SourceUnderstandingContract', 'SourceUnderstandingRelations', 'SourceUnderstandingCompact',
-                'ExperimentalVerificationFeatures'].collect { 'BOOT-INF/classes/com/example/oops/analyzer/' + it }
+                'ExperimentalVerificationFeatures', 'ExperimentalSourceRelations', 'SourceRelationPrompts']
+                .collect { 'BOOT-INF/classes/com/example/oops/analyzer/' + it }
         new java.util.zip.ZipFile(archive).withCloseable { zip ->
             def leaks = zip.entries().findAll { entry ->
                 forbiddenClasses.contains(entry.name) ||

@@ -156,7 +156,7 @@ class SourceUnderstandingRelationsTest {
         f.discovery(List.of(before,anchor),candidate().proposal());
         f.verification(new Verification("candidate-1",f.assessment(anchor,"PASS","그 표현의 뜻을 설명합니다."),null,new SourceUnderstanding(reading().acts())));
         var result=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,false,true,RELATIONS_V2), false));
+                new CandidateReviewEngine.RunOptions(24, 0, ProposalContract.BASELINE, new ExperimentalVerificationFeatures(false,false,true,RELATIONS_V2), false));
         assertThat(result.status().name()).isEqualTo("PARTIAL");assertThat(result.findings()).isEmpty();
         assertThat(result.diagnostics().candidatePipeline().repairCalls()).isZero();
         assertThat(result.diagnostics().candidatePipeline().evidenceCounts().get(0).sourceUnderstanding().contractFailure())
@@ -172,7 +172,7 @@ class SourceUnderstandingRelationsTest {
                     ?new CandidateReferenceRepairTest().badId(good):good,null,inputs.size()==1?reading():new SourceUnderstanding(reading().acts())))));
         });
         var result=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,false,true,RELATIONS_V2), false));
+                new CandidateReviewEngine.RunOptions(24, 0, ProposalContract.BASELINE, new ExperimentalVerificationFeatures(false,false,true,RELATIONS_V2), false));
         assertThat(inputs).hasSize(2);assertThat(inputs.get(0).path("raw")).isEqualTo(inputs.get(1).path("raw"));
         assertThat(inputs.get(0).path("candidates")).isEqualTo(inputs.get(1).path("candidates"));
         assertThat(result.status().name()).isEqualTo("PARTIAL");

@@ -46,7 +46,7 @@ public final class ContextPolicyTrial {
         });
         when(fixture.client.completeAsJson(anyString(),anyString(),eq(VerificationResult.class))).thenReturn(Optional.empty());
         CandidateReviewEngine.run(fixture.client, context, new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
+                new CandidateReviewEngine.RunOptions(24, 0, ExperimentalSourceRelations.INSTANCE, VerificationContract.BASELINE, false));
         var systems=ArgumentCaptor.forClass(String.class);var inputs=ArgumentCaptor.forClass(String.class);
         verify(fixture.client,times(1)).completeAsJson(systems.capture(),inputs.capture(),eq(VerificationResult.class));
         var pair=ContextJudgmentPolicy.pair(systems.getValue(),inputs.getValue());

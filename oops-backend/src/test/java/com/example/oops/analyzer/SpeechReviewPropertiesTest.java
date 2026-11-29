@@ -32,7 +32,7 @@ class SpeechReviewPropertiesTest {
         runner.withPropertyValues("oops.analysis.candidate-review-enabled=true",
                 "oops.analysis.candidate-review-max-candidates=12",
                 "oops.analysis.candidate-review-evidence-limit=3",
-                "oops.analysis.candidate-source-relations-enabled=true",
+                "oops.analysis.candidate-source-relations-enabled=false",
                 "oops.analysis.final-review-basis-enabled=false",
                 "oops.analysis.situation-first-verification-enabled=false",
                 "oops.analysis.source-understanding-enabled=false",
@@ -40,7 +40,7 @@ class SpeechReviewPropertiesTest {
                 "oops.analysis.rule-candidate-union-enabled=true").run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context.getBean(SpeechReviewProperties.class)).isEqualTo(
-                    new SpeechReviewProperties(true, 12, 3, true, false, false,
+                    new SpeechReviewProperties(true, 12, 3, false, false, false,
                             false, "relations-v3", true));
         });
     }
@@ -54,7 +54,7 @@ class SpeechReviewPropertiesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"FINAL_REVIEW_BASIS_ENABLED", "SITUATION_FIRST_VERIFICATION_ENABLED", "SOURCE_UNDERSTANDING_ENABLED"})
+    @ValueSource(strings = {"CANDIDATE_SOURCE_RELATIONS_ENABLED", "FINAL_REVIEW_BASIS_ENABLED", "SITUATION_FIRST_VERIFICATION_ENABLED", "SOURCE_UNDERSTANDING_ENABLED"})
     void legacyEnvironmentAliasesCannotSilentlyEnableRetiredServerPaths(String alias) throws Exception {
         var sources = new org.springframework.boot.env.YamlPropertySourceLoader().load("production",
                 new org.springframework.core.io.ClassPathResource("application.yml"));
@@ -87,13 +87,14 @@ class SpeechReviewPropertiesTest {
                 .withPropertyValues("oops.analysis.candidate-review-max-candidates=12",
                         "oops.analysis.candidate-review-evidence-limit=3",
                         "oops.analysis.source-understanding-contract=relations-v3",
-                        "oops.analysis.candidate-source-relations-enabled=true")
+                        "oops.analysis.candidate-source-relations-enabled=false")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     var analyzer = context.getBean(SpeechReviewAnalyzer.class);
                     assertThat(org.springframework.test.util.ReflectionTestUtils.getField(analyzer, "maxCandidates")).isEqualTo(12);
                     assertThat(org.springframework.test.util.ReflectionTestUtils.getField(analyzer, "evidenceLimit")).isEqualTo(3);
-                    assertThat(org.springframework.test.util.ReflectionTestUtils.getField(analyzer, "sourceRelationsEnabled")).isEqualTo(true);
+                    assertThat(org.springframework.test.util.ReflectionTestUtils.getField(analyzer, "proposalContract"))
+                            .isSameAs(ProposalContract.BASELINE);
                     assertThat(org.springframework.test.util.ReflectionTestUtils.getField(analyzer, "verificationContract"))
                             .isSameAs(VerificationContract.BASELINE);
                     assertThat(org.springframework.test.util.ReflectionTestUtils.getField(analyzer, "guidelineLibrary"))
@@ -111,10 +112,9 @@ class SpeechReviewPropertiesTest {
         var client = org.mockito.Mockito.mock(com.example.oops.client.OpenAiClient.class);
         var traces = org.mockito.Mockito.mock(com.example.oops.service.ReviewRequestTraceStore.class);
         var context = org.mockito.Mockito.mock(AnalysisContext.class);
-        var analyzer = new SpeechReviewAnalyzer(client);
+        var analyzer = new SpeechReviewAnalyzer(client, 24, VerificationContract.BASELINE, ExperimentalSourceRelations.INSTANCE);
         analyzer.setRequestTraces(traces);
         analyzer.setRuleUnionEnabled(true);
-        analyzer.setSourceRelationsEnabled(true);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> analyzer.analyze(context))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -131,7 +131,8 @@ class SpeechReviewPropertiesTest {
         var library = org.mockito.Mockito.mock(ReviewGuidelineLibrary.class);
         var traces = org.mockito.Mockito.mock(com.example.oops.service.ReviewRequestTraceStore.class);
         boolean union = (mask & 16) != 0;
-        String retiredKey = (mask & 2) != 0 ? "final-review-basis-enabled"
+        String retiredKey = (mask & 1) != 0 ? "candidate-source-relations-enabled"
+                : (mask & 2) != 0 ? "final-review-basis-enabled"
                 : (mask & 4) != 0 ? "situation-first-verification-enabled"
                 : (mask & 8) != 0 ? "source-understanding-enabled" : null;
         runner.withBean(com.example.oops.client.OpenAiClient.class, () -> client)
@@ -149,10 +150,6 @@ class SpeechReviewPropertiesTest {
                         assertThat(context).hasFailed();
                         assertThat(context.getStartupFailure()).hasRootCauseMessage(
                                 retiredKey + "=true is experiment-only; disable it for the server");
-                    } else if (union && (mask & 1) != 0) {
-                        assertThat(context).hasFailed();
-                        assertThat(context.getStartupFailure()).hasRootCauseMessage(
-                                "Rule union currently requires the baseline verification contract");
                     } else {
                         assertThat(context).hasNotFailed();
                         assertThat(context.getBean(SpeechReviewAnalyzer.class)).isNotNull();

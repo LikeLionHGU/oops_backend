@@ -520,7 +520,7 @@ class CandidateReviewEngineTest extends CandidateReviewFixture {
     private String discoverySystem(RunServices services) {
         var f = new CandidateReviewFixture();
         f.discovery(List.of("stt-index-0"));
-        var options = new RunOptions(24, 8, false, VerificationContract.BASELINE, false);
+        var options = new RunOptions(24, 8, ProposalContract.BASELINE, VerificationContract.BASELINE, false);
         var bound = new RunServices(services.visual(), services.guidelines(), services.requestTrace(), services.discoveryReferences());
         var result = runExperimental(f.client, f.context("그 집은 조용하다"), bound, options,
                 new ExperimentalBatch(List.of("stt-index-0"), List.of()));
@@ -554,7 +554,7 @@ class CandidateReviewEngineTest extends CandidateReviewFixture {
         f.verification(new Verification("candidate-1", f.assessment("stt-index-0", "PASS", "그 집")));
         var lib = new ContextExampleSelectionTest().library(new ContextRelationRetrievalTest().archive(), 3, 3000, "");
         String fixed = lib.selectFixed(com.example.oops.domain.TimelineEventType.SPEECH, "x", List.of("source-1")).prompt();
-        var options = new RunOptions(24, 8, false, VerificationContract.BASELINE, false);
+        var options = new RunOptions(24, 8, ProposalContract.BASELINE, VerificationContract.BASELINE, false);
         var result = runExperimental(f.client, f.context("그 집은 조용하다"),
                 new RunServices(null, lib, null, raw -> List.of("source-1")), options,
                 new ExperimentalBatch(List.of("stt-index-0"), List.of()));

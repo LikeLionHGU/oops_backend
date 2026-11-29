@@ -10,8 +10,8 @@ public record SpeechReviewProperties(
         @DefaultValue("true") boolean candidateReviewEnabled,
         @DefaultValue("24") int candidateReviewMaxCandidates,
         @DefaultValue("0") int candidateReviewEvidenceLimit,
-        @DefaultValue("false") boolean candidateSourceRelationsEnabled,
         // Retired production flags: retained only to reject old properties/environment aliases explicitly.
+        @DefaultValue("false") boolean candidateSourceRelationsEnabled,
         @DefaultValue("false") boolean finalReviewBasisEnabled,
         @DefaultValue("false") boolean situationFirstVerificationEnabled,
         @DefaultValue("false") boolean sourceUnderstandingEnabled,
@@ -24,6 +24,8 @@ public record SpeechReviewProperties(
             throw new IllegalArgumentException("Candidate budget must be 1..200");
         if (candidateReviewEvidenceLimit < 0)
             throw new IllegalArgumentException("Evidence limit must be nonnegative");
+        if (candidateSourceRelationsEnabled)
+            throw new IllegalArgumentException("candidate-source-relations-enabled=true is experiment-only; disable it for the server");
         if (finalReviewBasisEnabled)
             throw new IllegalArgumentException("final-review-basis-enabled=true is experiment-only; disable it for the server");
         if (situationFirstVerificationEnabled)

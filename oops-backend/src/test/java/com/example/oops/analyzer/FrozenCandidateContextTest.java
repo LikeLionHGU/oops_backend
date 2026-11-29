@@ -23,7 +23,7 @@ class FrozenCandidateContextTest {
         var helper = new ContextExampleSelectionTest();
         var library = helper.library(helper.archive(2), 1, 3000, "");
         var result = CandidateReviewEngine.run(f.client, f.context("그 집은 조용하다"), new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 8, false, VerificationContract.BASELINE, false));
+                new CandidateReviewEngine.RunOptions(24, 8, ProposalContract.BASELINE, VerificationContract.BASELINE, false));
         var systems = ArgumentCaptor.forClass(String.class);
         var requests = ArgumentCaptor.forClass(String.class);
         verify(f.client, times(2)).completeAsJson(systems.capture(), requests.capture(), eq(VerificationResult.class));

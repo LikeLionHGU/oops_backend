@@ -76,7 +76,7 @@ public final class BanterPolicyTrial {
             check(task.comparisonSystem().equals(BanterBoundaryPolicy.replacePolicy(task.baselineSystem()))
                     && task.baselineSystem().startsWith(SourceRelationPrompts.verification(0)), "Changed policy pair");
             var body = JSON.readTree(task.input());
-            check(body.path("promptRevision").asText().equals(CandidateReviewEngine.RELATION_REVISION)
+            check(body.path("promptRevision").asText().equals(ExperimentalSourceRelations.REVISION)
                     && body.path("raw").isArray() && !body.path("raw").isEmpty()
                     && body.path("candidates").size() == 1 && !body.has("expected")
                     && !body.has("reviewPacket") && !body.has("labelStatus") && !body.has("contextSummary"), "Unexpected model input");

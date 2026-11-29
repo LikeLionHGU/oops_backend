@@ -9,7 +9,6 @@ import static com.example.oops.analyzer.ReviewEvaluation.*;
 /** Speech-only candidate exploration then independent, candidate-scoped verification. */
 final class CandidateReviewEngine {
     static final String REVISION = "2026-11-05-shared-reading-page-52-generic-policy";
-    static final String RELATION_REVISION = "2026-11-05-source-relations-reading-page-52-generic-policy";
     static final String POLICY = CandidateReviewPrompts.POLICY;
     static final String DISCOVERY_PROMPT = CandidateReviewPrompts.DISCOVERY_PROMPT;
     static final String VERIFICATION_PROMPT = CandidateReviewPrompts.VERIFICATION_PROMPT;
@@ -95,13 +94,14 @@ final class CandidateReviewEngine {
     private record VerificationScope(String reference, String rawSha256,String isolatedRule) {
         VerificationScope(String reference,String rawSha256) { this(reference,rawSha256,""); }
     }
-    record RunOptions(int maxCandidates, int evidenceLimit, boolean sourceRelationsEnabled,
+    record RunOptions(int maxCandidates, int evidenceLimit, ProposalContract proposals,
                       VerificationContract features, boolean ruleUnionEnabled) {
         RunOptions {
             Objects.requireNonNull(features, "Verification features required");
+            Objects.requireNonNull(proposals, "Proposal contract required");
             if (evidenceLimit < 0) throw new IllegalArgumentException("Evidence limit must be nonnegative");
             if (maxCandidates < 1 || maxCandidates > 200) throw new IllegalArgumentException("Candidate budget must be 1..200");
-            if (ruleUnionEnabled && (sourceRelationsEnabled || !features.isBaseline()))
+            if (ruleUnionEnabled && (!proposals.isBaseline() || !features.isBaseline()))
                 throw new IllegalArgumentException("Rule union currently requires the baseline verification contract");
         }
     }
@@ -156,13 +156,15 @@ final class CandidateReviewEngine {
                                                    List<ReviewInput.Segment> targets) {
         context.checkActive();
         int maxCandidates=options.maxCandidates(), evidenceLimit=options.evidenceLimit();
-        boolean sourceRelationsEnabled=options.sourceRelationsEnabled(), ruleUnionEnabled=options.ruleUnionEnabled();
+        boolean ruleUnionEnabled=options.ruleUnionEnabled();
+        ProposalContract proposals=options.proposals();
         VerificationContract features=options.features();
         VisualContextReviewer visual=services.visual();
         ReviewGuidelineLibrary guidelines=services.guidelines();
         var requestTrace=services.requestTrace();
         var stats = new Stats();
-        stats.revision = sourceRelationsEnabled ? RELATION_REVISION : REVISION;
+        stats.proposals = proposals;
+        stats.revision = proposals.revision();
         stats.revision += features.revisionSuffix();
         if (batches.stream().anyMatch(TextReviewBatchPlanner.Batch::explicitWindow)) {
             stats.rendering = new ExperimentalBatchRendering(input,
@@ -199,7 +201,7 @@ final class CandidateReviewEngine {
                     : stats.reference(guidelines, raw, discoveryRequestKey);
             stats.discoveryCalls++;
             Discovery response;
-            var builtDiscovery = CandidateReviewRequestFactory.discovery(modelPromptRevision, sourceRelationsEnabled,
+            var builtDiscovery = CandidateReviewRequestFactory.discovery(modelPromptRevision, proposals,
                     guidelinePrompt, primaryIds, raw, units, targetUnits, batch.contextLimited(), stats.rendering);
             String discoverySystem = builtDiscovery.system();
             String discoveryInput = builtDiscovery.input();
@@ -243,9 +245,7 @@ final class CandidateReviewEngine {
                 boolean needsVisual = proposalIndex >= response.candidates().size();
                 stats.proposed++;
                 String id = "candidate-" + ++counter;
-                if (proposal != null && (sourceRelationsEnabled && !needsVisual
-                        ? proposal.sourceRelations() == null || proposal.reason() != null
-                        : proposal.sourceRelations() != null)) {
+                if (proposals.modeFailure(proposal, needsVisual) != null) {
                     stats.invalidProposals++; markProposalUnresolved(proposal,primaryIds,reviewedIds,unresolved); partial = true;
                     String proposedAnchor = proposal.anchorId();
                     String safeAnchor = raw.stream().anyMatch(s -> s.id().equals(proposedAnchor)) ? proposedAnchor : null;
@@ -258,12 +258,12 @@ final class CandidateReviewEngine {
                 if (proposal != null) {
                     Map<String, ReviewInput.Segment> rawById = new HashMap<>();
                     raw.forEach(s -> rawById.put(s.id(), s));
-                    proposal = normalizeProposal(proposal, rawById);
+                    proposal = normalizeProposal(proposal, rawById, proposals);
                 }
                 List<ReviewUnit> allowedUnits = proposal != null && "TARGET_TREATMENT".equals(proposal.axis()) ? targetUnits : units;
-                Candidate candidate = candidate(id, proposal, batch, allowedUnits, response.reviewedSegmentIds(), input, !needsVisual);
+                Candidate candidate = candidate(id, proposal, batch, allowedUnits, response.reviewedSegmentIds(), input, !needsVisual, proposals);
                 if (candidate == null) {
-                    String failure = proposalFailure(proposal, batch, allowedUnits, response.reviewedSegmentIds());
+                    String failure = proposalFailure(proposal, batch, allowedUnits, response.reviewedSegmentIds(), proposals);
                     // A relation proposal must not fall back to the legacy conclusion/reason repair schema.
                     // Keep malformed roles unassessed; a relation-specific discovery repair is not enabled yet.
                     if (REPAIRABLE_PROPOSALS.contains(failure == null ? "" : failure)
@@ -285,7 +285,7 @@ final class CandidateReviewEngine {
                 // Deduplicate exact anchored evidence only; different criticisms of a quote are preserved.
                 String fingerprint = needsVisual + "|" + proposal.anchorId() + "|" + proposal.axis() + "|" + proposal.reason()
                         + "|" + proposal.evidence().stream().map(q -> q.segmentId() + "=" + q.quote()).sorted().toList()
-                        + (proposal.sourceRelations() == null ? "" : "|" + JSON.writeValueAsString(proposal.sourceRelations()));
+                        + proposals.fingerprintSuffix(proposal);
                 if (!fingerprints.add(fingerprint)) { stats.duplicates++; continue; }
                 if (ruleUnionEnabled && (needsVisual ? visualCandidates.size() >= (visual == null ? 3 : visual.maxCandidates())
                         : candidates.size() >= 1000)) {
@@ -417,9 +417,9 @@ final class CandidateReviewEngine {
             String responseFailure = null;
             int failuresBefore = client.failureCount();
             String requestSystem = ruleRequest != null ? ruleRequest.system()
-                    : CandidateReviewRequestFactory.verificationSystem(group.get(0), evidenceLimit, guidelinePrompt, features, stats.rendering);
+                    : CandidateReviewRequestFactory.verificationSystem(group.get(0), evidenceLimit, guidelinePrompt, features, stats.rendering, proposals);
             String requestInput = ruleRequest != null ? ruleRequest.user()
-                    : CandidateReviewRequestFactory.verification(group, null, null, features.requestVersion(), stats.rendering);
+                    : CandidateReviewRequestFactory.verification(group, null, null, features.requestVersion(), stats.rendering, proposals);
             try {
                 context.checkActive();
                 response = client.completeAsJson(requestSystem, requestInput,
@@ -666,12 +666,12 @@ final class CandidateReviewEngine {
                 // Approach A: fill repaired proposal quotes from raw as well.
                 Map<String, ReviewInput.Segment> rawById = new HashMap<>();
                 raw(batch).forEach(s -> rawById.put(s.id(), s));
-                p = normalizeProposal(p, rawById);
+                p = normalizeProposal(p, rawById, ProposalContract.BASELINE);
                 if (p.sourceRelations() != null || !original.anchorId().equals(p.anchorId()) || !original.axis().equals(p.axis()))
                     failure = "PROPOSAL_REPAIR_SCOPE_CHANGED";
                 else {
-                    failure = proposalFailure(p, batch, units, reviewed);
-                    if (failure == null) result = candidate(id, p, batch, units, reviewed, input, freezeWindow);
+                    failure = proposalFailure(p, batch, units, reviewed, ProposalContract.BASELINE);
+                    if (failure == null) result = candidate(id, p, batch, units, reviewed, input, freezeWindow, ProposalContract.BASELINE);
                 }
             }
         } catch (java.util.concurrent.CancellationException ex) {
@@ -701,10 +701,10 @@ final class CandidateReviewEngine {
         boolean traceRecorded = false;
         try {
             var correction = repairPrompt(initial, evidenceLimit);
-            system=(c.proposal().sourceRelations()==null?verificationPrompt(evidenceLimit):SourceRelationPrompts.verification(evidenceLimit))+reference+"\n"+correction;
+            system=stats.proposals.verificationSystem(c,evidenceLimit)+reference+"\n"+correction;
             system=verificationSystem(system,features);
             if (stats.rendering != null) system = stats.rendering.system(system);
-            request = CandidateReviewRequestFactory.verification(List.of(c), initial, targetDetail(c, previous, initial), features.requestVersion(), stats.rendering);
+            request = CandidateReviewRequestFactory.verification(List.of(c), initial, targetDetail(c, previous, initial), features.requestVersion(), stats.rendering, stats.proposals);
             context.checkActive();
             var response = client.completeAsJson(system, request, VerificationResult.class).orElse(null);
             if (requestTrace != null) requestTrace.record("CANDIDATE_VERIFICATION_REPAIR", system, request, null, response,
@@ -773,8 +773,9 @@ final class CandidateReviewEngine {
                 u != null && reviewed.contains(u.segmentId()) && uncertain.add(u.segmentId()) && information(u.missingInformation(), true));
     }
     private static Candidate candidate(String id, Proposal p, TextReviewBatchPlanner.Batch batch,
-                                       List<ReviewUnit> units, List<String> reviewed, ReviewInput input, boolean freezeWindow) {
-        if (proposalFailure(p, batch, units, reviewed) != null) return null;
+                                       List<ReviewUnit> units, List<String> reviewed, ReviewInput input, boolean freezeWindow,
+                                       ProposalContract proposals) {
+        if (proposalFailure(p, batch, units, reviewed, proposals) != null) return null;
         var selected = units.stream().filter(u -> u.anchorId().equals(p.anchorId()) &&
                 u.segmentIds().containsAll(p.evidence().stream().map(Quote::segmentId).toList()))
                 // Dense earlier speech must not win merely by having more segments.
@@ -799,14 +800,14 @@ final class CandidateReviewEngine {
         return new Candidate(id, p, window.raw(), window.expanded(), window.limited());
     }
     private static String proposalFailure(Proposal p, TextReviewBatchPlanner.Batch batch,
-                                          List<ReviewUnit> units, List<String> reviewed) {
+                                          List<ReviewUnit> units, List<String> reviewed, ProposalContract proposals) {
         if (p == null) return "PROPOSAL_NULL";
         if (batch.explicitWindow() && p.anchorId() != null
                 && batch.context().stream().anyMatch(s -> s.id().equals(p.anchorId()))) return "PROPOSAL_ANCHOR_CONTEXT_ONLY";
         if (p.anchorId() == null || !reviewed.contains(p.anchorId())) return "PROPOSAL_ANCHOR_NOT_REVIEWED";
         if (!Set.of("TARGET_TREATMENT", "EXPRESSION_CONTENT").contains(p.axis() == null ? "" : p.axis())) return "PROPOSAL_AXIS";
-        if (p.sourceRelations() == null && !useful(p.reason(), 300)) return "PROPOSAL_REASON";
-        if (p.sourceRelations() != null && p.reason() != null) return "PROPOSAL_RELATION_MODE";
+        String reasonFailure = proposals.reasonFailure(p);
+        if (reasonFailure != null) return reasonFailure;
         // Previously all four shape failures collapsed into PROPOSAL_EVIDENCE_SHAPE, so a stored
         // INVALID_PROPOSAL could not be told apart (missing quotes vs over-budget) after the fact.
         if (p.evidence() == null) return "PROPOSAL_EVIDENCE_NULL";
@@ -822,10 +823,8 @@ final class CandidateReviewEngine {
         if (missingQuote) return "PROPOSAL_EVIDENCE_NULL_ITEM";
         if (p.evidence().size() > 8) return "PROPOSAL_EVIDENCE_OVER_BUDGET";
         if (new HashSet<>(p.evidence()).size() != p.evidence().size()) return "PROPOSAL_DUPLICATE_EVIDENCE";
-        if (p.sourceRelations() != null) {
-            String failure = p.sourceRelations().failure(p.anchorId(),p.evidence().stream().map(Quote::segmentId).toList());
-            if (failure != null) return failure;
-        }
+        String evidenceFailure = proposals.evidenceFailure(p);
+        if (evidenceFailure != null) return evidenceFailure;
         if (p.evidence().stream().noneMatch(q -> q.segmentId().equals(p.anchorId()))) return "PROPOSAL_ANCHOR_EVIDENCE_REQUIRED";
         if (units.stream().noneMatch(u -> u.anchorId().equals(p.anchorId())
                 && u.segmentIds().containsAll(p.evidence().stream().map(Quote::segmentId).toList()))) return "PROPOSAL_WINDOW_MISMATCH";
@@ -850,18 +849,9 @@ final class CandidateReviewEngine {
     // Approach A (candidate path only): the model selects line IDs and roles; the server supplies the
     // exact raw quote from that line, so the model never copies or rewrites transcript text. targetMention
     // (a short referent the model picks) is kept and still checked against the server-filled TARGET line.
-    private static Proposal normalizeProposal(Proposal p, Map<String, ReviewInput.Segment> raw) {
+    private static Proposal normalizeProposal(Proposal p, Map<String, ReviewInput.Segment> raw, ProposalContract proposals) {
         if (p == null || p.evidence() == null) return p;
-        // A role ID is already a model-selected source, not an inferred relationship. Materialize
-        // its evidence deterministically, but never remove existing entries or evade the 8-ID/window
-        // checks below. Malformed/unknown role IDs still fail closed; legacy proposals are unchanged.
-        List<Quote> selected = new ArrayList<>(p.evidence());
-        if (p.sourceRelations() != null && p.sourceRelations().failure(p.anchorId(),raw.keySet()) == null) {
-            Set<String> present = new HashSet<>();
-            selected.stream().filter(Objects::nonNull).forEach(q -> present.add(q.segmentId()));
-            for (String id : p.sourceRelations().selectedIds())
-                if (present.add(id)) selected.add(new Quote(id,null));
-        }
+        List<Quote> selected = proposals.selectedEvidence(p, raw);
         var filled = selected.stream().map(q -> {
             if (q == null) return q;
             var seg = raw.get(q.segmentId());
@@ -1021,6 +1011,7 @@ final class CandidateReviewEngine {
                 "segmentIds", e.getKey())).toList();
     }
     private static final class Stats {
+        ProposalContract proposals = ProposalContract.BASELINE;
         String revision = REVISION;
         ExperimentalBatchRendering rendering;
         int discoveryCalls, verificationCalls, proposed, duplicates, invalidProposals, rejected, uncertain, verificationFailed, budgetSkipped, limitedBatches, truncatedBatches;
@@ -1085,7 +1076,7 @@ final class CandidateReviewEngine {
                         && !allowed.contains(q.segmentId())).map(Quote::segmentId).distinct().count();
                 anchorQuotePresent = p.evidence().stream().anyMatch(q -> q != null && p.anchorId().equals(q.segmentId()));
             }
-            String failure = proposalFailure(p,batch,units,reviewed);
+            String failure = proposalFailure(p,batch,units,reviewed,proposals);
             traces.auxiliary(new CandidateReviewDiagnostics.Trace(id,
                     anchor == null ? null : anchor.id(), axis, "INVALID_PROPOSAL",
                     anchor == null ? null : anchor.startMs(), anchor == null ? null : anchor.endMs(),
@@ -1114,7 +1105,7 @@ final class CandidateReviewEngine {
                     .thenComparingLong(ReviewInput.Segment::endMs).thenComparing(ReviewInput.Segment::id)
                     .thenComparing(ReviewInput.Segment::text)).toList();
             var selection = library.relationArchive()
-                    ? library.select(TimelineEventType.SPEECH,c.raw(),requestKey,focus,Set.of(),ContextRelationRetrieval.from(c))
+                    ? library.select(TimelineEventType.SPEECH,c.raw(),requestKey,focus,Set.of(),proposals.retrievalQuery(c))
                     : library.select(TimelineEventType.SPEECH, c.raw(), requestKey, focus);
             if (contextSelections.size() < MAX_TRACES) contextSelections.add(selection.trace());
             return selection.prompt();

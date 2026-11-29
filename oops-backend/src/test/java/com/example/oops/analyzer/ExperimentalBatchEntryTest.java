@@ -27,7 +27,7 @@ class ExperimentalBatchEntryTest {
 
     private TextReviewEngine.Result run(AnalysisContext c, ExperimentalBatch batch) {
         return runExperimental(f.client, c, new RunServices(null, null, null),
-                new RunOptions(24, 8, false, VerificationContract.BASELINE, false), batch);
+                new RunOptions(24, 8, ProposalContract.BASELINE, VerificationContract.BASELINE, false), batch);
     }
 
     private List<String> discoveryPrimaryIds() {
@@ -155,11 +155,11 @@ class ExperimentalBatchEntryTest {
         assertThatThrownBy(() -> run(c, new ExperimentalBatch(List.of("stt-index-3"), List.of("missing"))))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> runExperimental(f.client, c, new RunServices(mock(VisualContextReviewer.class), null, null),
-                new RunOptions(24, 8, false, VerificationContract.BASELINE, false),
+                new RunOptions(24, 8, ProposalContract.BASELINE, VerificationContract.BASELINE, false),
                 new ExperimentalBatch(List.of("stt-index-3"), List.of())))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> runExperimental(f.client, c, new RunServices(null, null, null),
-                new RunOptions(24, 8, false, VerificationContract.BASELINE, true),
+                new RunOptions(24, 8, ProposalContract.BASELINE, VerificationContract.BASELINE, true),
                 new ExperimentalBatch(List.of("stt-index-3"), List.of())))
                 .isInstanceOf(IllegalArgumentException.class);
     }

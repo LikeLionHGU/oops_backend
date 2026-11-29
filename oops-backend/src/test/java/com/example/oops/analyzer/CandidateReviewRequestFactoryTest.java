@@ -17,7 +17,7 @@ class CandidateReviewRequestFactoryTest {
         var raw = DialogueReadingPage.raw(batch);
         var units = CandidateContextWindow.conversationUnits(batch);
 
-        var built = CandidateReviewRequestFactory.discovery(CandidateReviewEngine.REVISION, false,
+        var built = CandidateReviewRequestFactory.discovery(CandidateReviewEngine.REVISION, ProposalContract.BASELINE,
                 "\nselected-guideline", batch.primary().stream().map(ReviewInput.Segment::id).toList(),
                 raw, units, units, batch.contextLimited());
 

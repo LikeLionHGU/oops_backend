@@ -23,14 +23,11 @@ public class SpeechReviewAnalyzer implements ContentAnalyzer {
     private final OpenAiClient openAiClient;
     private final int maxCandidates;
     private int evidenceLimit;
-    private boolean sourceRelationsEnabled;
+    private final ProposalContract proposalContract;
     private final VerificationContract verificationContract;
     private boolean ruleUnionEnabled;
     void setRuleUnionEnabled(boolean enabled) {
         this.ruleUnionEnabled=enabled;
-    }
-    void setSourceRelationsEnabled(boolean enabled) {
-        this.sourceRelationsEnabled = enabled;
     }
     void setEvidenceLimit(int limit) {
         if (limit < 0) throw new IllegalArgumentException("Evidence limit must be nonnegative");
@@ -47,10 +44,16 @@ public class SpeechReviewAnalyzer implements ContentAnalyzer {
     }
     /** Explicit experiment/test seam, never a Spring injection path. */
     SpeechReviewAnalyzer(OpenAiClient client, int maxCandidates, VerificationContract verificationContract) {
+        this(client, maxCandidates, verificationContract, ProposalContract.BASELINE);
+    }
+    /** Explicit experiment/test seam; the production constructor never accepts this strategy. */
+    SpeechReviewAnalyzer(OpenAiClient client, int maxCandidates, VerificationContract verificationContract,
+                         ProposalContract proposalContract) {
         if (maxCandidates < 1 || maxCandidates > 200) throw new IllegalArgumentException("Candidate budget must be 1..200");
         this.openAiClient = client;
         this.maxCandidates = maxCandidates;
         this.verificationContract = java.util.Objects.requireNonNull(verificationContract);
+        this.proposalContract = java.util.Objects.requireNonNull(proposalContract);
     }
     private final ThreadLocal<TextReviewEngine.Result> lastResult = new ThreadLocal<>();
 
@@ -64,7 +67,6 @@ public class SpeechReviewAnalyzer implements ContentAnalyzer {
         this(client, settings.candidateReviewMaxCandidates());
         this.visualReviewer = visualReviewer;
         setEvidenceLimit(settings.candidateReviewEvidenceLimit());
-        setSourceRelationsEnabled(settings.candidateSourceRelationsEnabled());
         setRuleUnionEnabled(settings.ruleCandidateUnionEnabled());
         setGuidelineLibrary(guidelineLibrary);
         setRequestTraces(requestTraces);
@@ -108,7 +110,7 @@ public class SpeechReviewAnalyzer implements ContentAnalyzer {
 
     private CandidateReviewEngine.RunOptions runOptions() {
         return new CandidateReviewEngine.RunOptions(maxCandidates, evidenceLimit,
-                sourceRelationsEnabled, verificationContract, ruleUnionEnabled);
+                proposalContract, verificationContract, ruleUnionEnabled);
     }
 
     @Override

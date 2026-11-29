@@ -38,7 +38,7 @@ public final class ContextRelationPreviewAudit {
                 var roles=c.hasNonNull("sourceRelations")?JSON.treeToValue(c.get("sourceRelations"),SourceRelations.class):null;
                 var proposal=new CandidateReviewEngine.Proposal(c.path("anchorId").asText(),c.path("axis").asText(),null,quotes,roles);
                 var candidate=new CandidateReviewEngine.Candidate(c.path("candidateId").asText(),proposal,candidateRaw,false,false);
-                var query=ContextRelationRetrieval.from(candidate);
+                var query=ExperimentalSourceRelations.from(candidate);
                 if(!query.present()) missingRoles++;
                 // Same quote construction as the engine; no inferred correction or generated summary.
                 var focus=quotes.stream().distinct().map(q -> {

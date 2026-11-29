@@ -83,7 +83,7 @@ public final class ConfrontationStageTrial {
         var context=new AnalysisContext(Video.builder().filename("stage-diagnostic").build(),ContentGenre.TALK_PODCAST,
                 List.of(),List.of(),new ReviewInput(c.raw()));
         return CandidateReviewEngine.run(client,context,new CandidateReviewEngine.RunServices(null,library,null),
-                new CandidateReviewEngine.RunOptions(24,0,false,VerificationContract.BASELINE,false));
+                new CandidateReviewEngine.RunOptions(24,0,ProposalContract.BASELINE,VerificationContract.BASELINE,false));
     }
     static byte[] body(byte[] bytes,String uri) {
         var bounded=TrialSupport.guardBody(bytes,uri);

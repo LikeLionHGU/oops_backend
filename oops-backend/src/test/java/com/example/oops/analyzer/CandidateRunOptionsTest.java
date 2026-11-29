@@ -11,10 +11,10 @@ import static org.mockito.Mockito.*;
 class CandidateRunOptionsTest {
     @Test void optionsRejectInvalidBudgetsAndUnsupportedFeatureCombinations() {
         var baseline=VerificationContract.BASELINE;
-        assertThatThrownBy(()->new RunOptions(0,0,false,baseline,false)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(()->new RunOptions(24,-1,false,baseline,false)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(()->new RunOptions(24,0,true,baseline,true)).isInstanceOf(IllegalArgumentException.class);
-        assertThat(new RunOptions(24,0,false,baseline,false).evidenceLimit()).isZero();
+        assertThatThrownBy(()->new RunOptions(0,0,ProposalContract.BASELINE,baseline,false)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(()->new RunOptions(24,-1,ProposalContract.BASELINE,baseline,false)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(()->new RunOptions(24,0,ExperimentalSourceRelations.INSTANCE,baseline,true)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(new RunOptions(24,0,ProposalContract.BASELINE,baseline,false).evidenceLimit()).isZero();
     }
     @Test void recordEntryAndHistoricalEntrySendIdenticalDiscoveryAndVerificationRequests() {
         var f=new CandidateReviewFixture();
@@ -22,9 +22,9 @@ class CandidateRunOptionsTest {
         f.verification(new Verification("candidate-1",f.assessment("stt-index-0","PASS","그 집")));
         var context=f.context("그 집 이용자는 수준이 낮아");
         var old=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, ProposalContract.BASELINE, new ExperimentalVerificationFeatures(false,false,false), false));
         var current=run(f.client,context,new RunServices(null,null,null),
-                new RunOptions(24,0,false,VerificationContract.BASELINE,false));
+                new RunOptions(24,0,ProposalContract.BASELINE,VerificationContract.BASELINE,false));
         assertThat(current.findings()).hasSize(old.findings().size());
         var systems=ArgumentCaptor.forClass(String.class);
         var inputs=ArgumentCaptor.forClass(String.class);

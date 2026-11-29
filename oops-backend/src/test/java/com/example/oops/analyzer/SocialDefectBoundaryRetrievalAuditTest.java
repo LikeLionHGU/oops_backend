@@ -170,7 +170,7 @@ class SocialDefectBoundaryRetrievalAuditTest {
         var context = new AnalysisContext(Video.builder().filename("private-evaluation-input").build(),
                 ContentGenre.GENERAL, List.of(), List.of(), new ReviewInput(raw));
         var services = new CandidateReviewEngine.RunServices(null, library, null);
-        var options = new CandidateReviewEngine.RunOptions(24, 0, false,
+        var options = new CandidateReviewEngine.RunOptions(24, 0, ProposalContract.BASELINE,
                 VerificationContract.BASELINE, false);
         var result = CandidateReviewEngine.run(client, context, services, options);
 

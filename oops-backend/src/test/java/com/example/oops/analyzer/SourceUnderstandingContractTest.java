@@ -102,7 +102,7 @@ class SourceUnderstandingContractTest {
 
     TextReviewEngine.Result runEnabled() {
         return CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,false,true), false));
+                new CandidateReviewEngine.RunOptions(24, 0, ProposalContract.BASELINE, new ExperimentalVerificationFeatures(false,false,true), false));
     }
     void discover() { f.discovery(List.of(id,"stt-index-1"),f.proposal(id,text)); }
 
@@ -177,7 +177,7 @@ class SourceUnderstandingContractTest {
                     b.basis("EXPRESSION_CONTENT"),new SourceUnderstanding(List.of(new SourceUnderstanding.ActReading(b.id,"OTHER",List.of())))))));
         });
         var result=CandidateReviewEngine.run(b.f.client, b.f.context(b.text), new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new ExperimentalVerificationFeatures(true,true,true), false));
+                new CandidateReviewEngine.RunOptions(24, 0, ExperimentalSourceRelations.INSTANCE, new ExperimentalVerificationFeatures(true,true,true), false));
         assertThat(result.status().name()).isEqualTo("SUCCESS");assertThat(result.findings()).hasSize(1);
         assertThat(result.diagnostics().candidatePipeline().evidenceCounts().get(0).sourceUnderstanding().provided()).isTrue();
     }

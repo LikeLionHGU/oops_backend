@@ -125,7 +125,7 @@ class LocalDevelopmentBoundaryRetrievalTest {
         when(fixture.client.completeAsJson(anyString(), anyString(), eq(CandidateReviewEngine.VerificationResult.class)))
                 .thenReturn(Optional.empty());
         CandidateReviewEngine.run(fixture.client, new AnalysisContext(fixture.video, ContentGenre.GENERAL, lines, List.of()), new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 8, false, VerificationContract.BASELINE, false));
+                new CandidateReviewEngine.RunOptions(24, 8, ProposalContract.BASELINE, VerificationContract.BASELINE, false));
         var system = ArgumentCaptor.forClass(String.class);
         var input = ArgumentCaptor.forClass(String.class);
         verify(fixture.client, times(1)).completeAsJson(system.capture(), input.capture(),

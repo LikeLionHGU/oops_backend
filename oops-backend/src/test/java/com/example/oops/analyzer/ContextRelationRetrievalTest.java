@@ -134,13 +134,13 @@ class ContextRelationRetrievalTest {
                 new ReviewInput.Segment("e",TimelineEventType.SPEECH,1000,2000,"평가 그대로",null));
         var roles=new SourceRelations(List.of("s"),List.of(),List.of(),List.of("e"),List.of("s"));
         var proposal=new Proposal("e","TARGET_TREATMENT",null,List.of(new Quote("e",null)),roles);
-        var query=ContextRelationRetrieval.from(new Candidate("c",proposal,raw,false,false));
+        var query=ExperimentalSourceRelations.from(new Candidate("c",proposal,raw,false,false));
         assertThat(query.situation()).containsExactly(raw.get(0));
         assertThat(query.target()).containsExactly(raw.get(0));
         assertThat(query.evaluation()).containsExactly(raw.get(1));
         var bad=new Proposal("e","TARGET_TREATMENT",null,proposal.evidence(),
                 new SourceRelations(List.of("invented"),List.of(),List.of(),List.of("e"),List.of()));
-        assertThat(ContextRelationRetrieval.from(new Candidate("c",bad,raw,false,false)).present()).isFalse();
+        assertThat(ExperimentalSourceRelations.from(new Candidate("c",bad,raw,false,false)).present()).isFalse();
     }
     @Test void actualEngineUsesV7OverloadBeforeFreezingWithoutExtraModelCalls() {
         var library=spy(fixture.library(archive(),2,3000,""));
@@ -151,7 +151,7 @@ class ContextRelationRetrievalTest {
                 ids.stream().map(id -> new Quote(id,null)).toList(),roles));
         f.verification(new Verification("candidate-1",f.linkedPass(ids.get(1),EVALUATION,ids.get(0),SITUATION)));
         var result=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
+                new CandidateReviewEngine.RunOptions(24, 0, ExperimentalSourceRelations.INSTANCE, VerificationContract.BASELINE, false));
         var rolesCaptor=ArgumentCaptor.forClass(ContextRelationRetrieval.Query.class);
         verify(library).select(eq(TimelineEventType.SPEECH),anyCollection(),startsWith("unit-"),anyCollection(),anySet(),rolesCaptor.capture());
         assertThat(rolesCaptor.getValue().present()).isTrue();

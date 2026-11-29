@@ -438,7 +438,7 @@ public final class CasebookHoldoutCurrentPipelineTrial {
                     long started = System.nanoTime();
                     var result = CandidateReviewEngine.run(client, context,
                             new CandidateReviewEngine.RunServices(null, library, null),
-                            new CandidateReviewEngine.RunOptions(24, 0, false,
+                            new CandidateReviewEngine.RunOptions(24, 0, ProposalContract.BASELINE,
                                     VerificationContract.BASELINE, false));
                     var usage = client.videoUsage(); cost += usage.costUsd();
                     var diagnostics = result.diagnostics();

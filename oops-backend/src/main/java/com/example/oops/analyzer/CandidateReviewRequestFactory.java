@@ -11,20 +11,19 @@ final class CandidateReviewRequestFactory {
 
     record DiscoveryRequest(String system, String input) {}
 
-    static DiscoveryRequest discovery(String revision, boolean sourceRelationsEnabled, String guidelinePrompt,
+    static DiscoveryRequest discovery(String revision, ProposalContract proposals, String guidelinePrompt,
                                       List<String> primaryIds, List<ReviewInput.Segment> raw,
                                       List<ReviewUnit> units, List<ReviewUnit> targetUnits,
                                       boolean contextLimited) {
-        return discovery(revision, sourceRelationsEnabled, guidelinePrompt, primaryIds, raw, units, targetUnits,
+        return discovery(revision, proposals, guidelinePrompt, primaryIds, raw, units, targetUnits,
                 contextLimited, null);
     }
 
-    static DiscoveryRequest discovery(String revision, boolean sourceRelationsEnabled,
+    static DiscoveryRequest discovery(String revision, ProposalContract proposals,
                                       String guidelinePrompt, List<String> primaryIds, List<ReviewInput.Segment> raw,
                                       List<ReviewUnit> units, List<ReviewUnit> targetUnits,
                                       boolean contextLimited, ExperimentalBatchRendering rendering) {
-        String system = (sourceRelationsEnabled ? SourceRelationPrompts.DISCOVERY : CandidateReviewEngine.DISCOVERY_PROMPT)
-                + guidelinePrompt;
+        String system = proposals.discoverySystem() + guidelinePrompt;
         // Keep the original map construction and insertion sequence byte-for-byte compatible
         // with CandidateReviewEngine before extraction; only ownership moves to this factory.
         Map<String, Object> request = new LinkedHashMap<>(Map.of(
@@ -43,46 +42,35 @@ final class CandidateReviewRequestFactory {
 
     static String verificationSystem(CandidateReviewEngine.Candidate candidate, int evidenceLimit,
                                      String reference, VerificationContract features) {
-        return verificationSystem(candidate, evidenceLimit, reference, features, null);
+        return verificationSystem(candidate, evidenceLimit, reference, features, null, ProposalContract.BASELINE);
     }
 
     static String verificationSystem(CandidateReviewEngine.Candidate candidate, int evidenceLimit,
                                      String reference, VerificationContract features,
-                                     ExperimentalBatchRendering rendering) {
-        String system = candidate.proposal().sourceRelations() == null
-                ? CandidateReviewEngine.verificationPrompt(evidenceLimit)
-                : SourceRelationPrompts.verification(evidenceLimit);
+                                     ExperimentalBatchRendering rendering, ProposalContract proposals) {
+        String system = proposals.verificationSystem(candidate, evidenceLimit);
         String built = CandidateReviewEngine.verificationSystem(system + reference, features);
         return rendering == null ? built : rendering.system(built);
     }
 
     static String verification(List<CandidateReviewEngine.Candidate> candidates, String failure,
                                String detail, String contractVersion) {
-        return verification(candidates, failure, detail, contractVersion, null);
+        return verification(candidates, failure, detail, contractVersion, null, ProposalContract.BASELINE);
     }
 
     static String verification(List<CandidateReviewEngine.Candidate> candidates, String failure,
-                               String detail, String contractVersion, ExperimentalBatchRendering rendering) {
+                               String detail, String contractVersion, ExperimentalBatchRendering rendering,
+                               ProposalContract proposals) {
         Map<String, ReviewInput.Segment> raw = new LinkedHashMap<>();
         candidates.forEach(candidate -> candidate.raw().forEach(segment -> raw.put(segment.id(), segment)));
         Map<String, Object> request = new LinkedHashMap<>();
-        boolean relations = candidates.stream().anyMatch(candidate -> candidate.proposal().sourceRelations() != null);
-        request.put("promptRevision", relations ? CandidateReviewEngine.RELATION_REVISION : CandidateReviewEngine.REVISION);
+        request.put("promptRevision", proposals.revision());
         if (contractVersion != null) request.put("verificationContract", contractVersion);
         var orderedRaw = raw.values().stream()
                 .sorted(Comparator.comparingLong(ReviewInput.Segment::startMs).thenComparing(ReviewInput.Segment::id)).toList();
         request.put("raw", rendering == null ? CandidateReviewEngine.compact(orderedRaw) : rendering.render(orderedRaw));
         if (rendering != null) request.put("experimentalBatch", ExperimentalBatchRendering.VERSION);
-        if (!relations) request.put("candidates", candidates.stream().map(candidate -> Map.of(
-                "candidateId", candidate.candidateId(), "anchorId", candidate.proposal().anchorId(),
-                "axis", candidate.proposal().axis(), "hypothesisNotEvidence", candidate.proposal().reason(),
-                "proposedEvidence", candidate.proposal().evidence(), "contextExpanded", candidate.contextExpanded(),
-                "contextLimited", candidate.contextLimited(), "segmentIds", candidate.raw().stream().map(ReviewInput.Segment::id).toList())).toList());
-        else request.put("candidates", candidates.stream().map(candidate -> Map.of(
-                "candidateId", candidate.candidateId(), "anchorId", candidate.proposal().anchorId(),
-                "axis", candidate.proposal().axis(), "sourceRelations", candidate.proposal().sourceRelations(),
-                "proposedEvidence", candidate.proposal().evidence(), "contextExpanded", candidate.contextExpanded(),
-                "contextLimited", candidate.contextLimited(), "segmentIds", candidate.raw().stream().map(ReviewInput.Segment::id).toList())).toList());
+        request.put("candidates", candidates.stream().map(proposals::verificationCandidate).toList());
         if (failure != null) {
             Map<String, Object> repair = new LinkedHashMap<>(Map.of("attempt", 1, "failureCode", failure));
             if (detail != null) repair.put("failureDetail", detail);

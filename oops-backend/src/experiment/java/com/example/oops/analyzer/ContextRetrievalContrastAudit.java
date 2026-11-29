@@ -34,7 +34,7 @@ public final class ContextRetrievalContrastAudit {
                     "Bounded unmodified speech probe required");
             var rawIds=q.raw().stream().map(ReviewInput.Segment::id).toList();
             check(new HashSet<>(rawIds).size()==rawIds.size() && q.roles()!=null
-                    && q.roles().failure(q.anchorId(),rawIds)==null,"Source-linked manually authored roles required");
+                    && ExperimentalSourceRelations.failure(q.roles(),q.anchorId(),rawIds)==null,"Source-linked manually authored roles required");
             pairs.computeIfAbsent(q.pairId(),key -> new ArrayList<>()).add(q);
         }
         for(var pair:pairs.values()) check(pair.size()==4 && pair.stream().map(Probe::kind).collect(java.util.stream.Collectors.toSet()).equals(KINDS)
@@ -53,7 +53,7 @@ public final class ContextRetrievalContrastAudit {
         for(var q:p.probes()) {
             var proposal=new CandidateReviewEngine.Proposal(q.anchorId(),"TARGET_TREATMENT",null,
                     q.raw().stream().map(s -> new CandidateReviewEngine.Quote(s.id(),s.text())).toList(),q.roles());
-            var query=ContextRelationRetrieval.from(new CandidateReviewEngine.Candidate(q.id(),proposal,q.raw(),false,false));
+            var query=ExperimentalSourceRelations.from(new CandidateReviewEngine.Candidate(q.id(),proposal,q.raw(),false,false));
             check(query.present(),"Valid role query required");
             // Controlled evaluation-role focus, not a claim that live discovery would produce this candidate.
             var focus=q.raw().stream().filter(s -> q.roles().evaluationIds().contains(s.id())).toList();

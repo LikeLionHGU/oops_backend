@@ -44,7 +44,7 @@ class ContextJudgmentPolicyTest {
                     ids.stream().map(id->new Quote(id,null)).toList(),roles));
             f.verification(new Verification("candidate-1",f.linkedPass(ids.get(2),speech.get(2),ids.get(0),speech.get(0))));
             var result=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
+                new CandidateReviewEngine.RunOptions(24, 0, ExperimentalSourceRelations.INSTANCE, VerificationContract.BASELINE, false));
             var systems=ArgumentCaptor.forClass(String.class);var inputs=ArgumentCaptor.forClass(String.class);
             verify(f.client,times(2)).completeAsJson(systems.capture(),inputs.capture(),any());
             for (int i=0;i<2;i++) {
@@ -55,7 +55,7 @@ class ContextJudgmentPolicyTest {
             var request=JSON.readTree(inputs.getAllValues().get(1));
             assertThat(request.get("candidates").get(0).get("sourceRelations")).isEqualTo(JSON.valueToTree(roles));
             assertThat(request.get("raw").toString()).contains(speech.get(0),speech.get(1),speech.get(2));
-            assertThat(result.diagnostics().candidatePipeline().revision()).isEqualTo(RELATION_REVISION);
+            assertThat(result.diagnostics().candidatePipeline().revision()).isEqualTo(ExperimentalSourceRelations.REVISION);
             assertThat(result.findings()).isEmpty(); // Mock PASS, not evidence of improved specificity.
         }
     }
@@ -67,7 +67,7 @@ class ContextJudgmentPolicyTest {
     }
     private tools.jackson.databind.node.ObjectNode savedTrace() throws Exception {
         String system=SourceRelationPrompts.verification(0)+"\ncontextReference={\"same\":true}";
-        String input=JSON.writeValueAsString(Map.of("promptRevision",RELATION_REVISION,
+        String input=JSON.writeValueAsString(Map.of("promptRevision",ExperimentalSourceRelations.REVISION,
                 "raw",List.of(Map.of("id","s","text","원문")),
                 "candidates",List.of(Map.of("candidateId","c1","anchorId","s"))));
         return JSON.valueToTree(Map.of("videoId",66,"scope","TEXT_INITIAL_VERIFICATION_ONLY_PARSED_RESPONSE",

@@ -9,7 +9,7 @@ final class CandidateRuns {
     private CandidateRuns() {}
 
     static CandidateReviewEngine.RunOptions options(int maxCandidates) {
-        return new CandidateReviewEngine.RunOptions(maxCandidates, 8, false,
+        return new CandidateReviewEngine.RunOptions(maxCandidates, 8, ProposalContract.BASELINE,
                 VerificationContract.BASELINE, false);
     }
 

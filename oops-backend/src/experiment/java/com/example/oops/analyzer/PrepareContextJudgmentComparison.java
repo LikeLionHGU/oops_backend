@@ -30,7 +30,7 @@ public final class PrepareContextJudgmentComparison {
                     && sha(input).equals(request.path("inputSha256").asText()),"Saved request hash mismatch");
             TextBoundaryTrial.check(system.startsWith(SourceRelationPrompts.verification(0)),"Current relation verification contract required");
             var body=JSON.readTree(input);
-            TextBoundaryTrial.check(body.path("promptRevision").asText().equals(CandidateReviewEngine.RELATION_REVISION)
+            TextBoundaryTrial.check(body.path("promptRevision").asText().equals(ExperimentalSourceRelations.REVISION)
                     && body.path("raw").isArray() && !body.path("raw").isEmpty()
                     && body.path("candidates").isArray() && !body.path("candidates").isEmpty() && !body.has("repair"),
                     "Initial relation verification input required");
@@ -40,7 +40,7 @@ public final class PrepareContextJudgmentComparison {
                     "comparisonSystem",pair.comparisonSystem(),"comparisonSystemSha256",sha(pair.comparisonSystem())));
         }
         return Map.of("schemaVersion",ContextJudgmentPolicy.REVISION,"sourceVideoId",snapshot.path("videoId").asLong(),
-                "sourcePromptRevision",CandidateReviewEngine.RELATION_REVISION,"scope","FIXED_INITIAL_VERIFICATION_ONLY",
+                "sourcePromptRevision",ExperimentalSourceRelations.REVISION,"scope","FIXED_INITIAL_VERIFICATION_ONLY",
                 "providerCalls",0,"labelsIncluded",false,"pairs",pairs);
     }
     public static void main(String[] args) throws Exception {

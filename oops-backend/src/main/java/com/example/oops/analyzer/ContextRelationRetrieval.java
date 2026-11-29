@@ -16,17 +16,6 @@ final class ContextRelationRetrieval {
     public record Trace(String revision, String basis, String querySha256, int situationLines,
                         int targetLines, int evaluationLines, int linkageLines, int availableProfiles,
                         List<SelectedScore> selectedScores) {}
-    static Query from(CandidateReviewEngine.Candidate c) {
-        var r = c.proposal().sourceRelations();
-        if (r==null || r.failure(c.proposal().anchorId(),c.raw().stream().map(ReviewInput.Segment::id).toList())!=null)
-            return Query.empty();
-        Set<String> targets = new HashSet<>(r.subjectIds()); targets.addAll(r.referentIds());
-        return new Query(lines(c.raw(),r.situationIds()),lines(c.raw(),targets),lines(c.raw(),r.evaluationIds()),lines(c.raw(),r.selectedIds()));
-    }
-    private static List<ReviewInput.Segment> lines(List<ReviewInput.Segment> raw,Collection<String> ids) {
-        return raw.stream().filter(s -> ids.contains(s.id())).sorted(Comparator.comparingLong(ReviewInput.Segment::startMs)
-                .thenComparing(ReviewInput.Segment::id)).toList();
-    }
     static boolean valid(Profile p) {
         if (p==null) return true;
         return "authored-relation-search-1".equals(p.version()) && "AUTHORED_RETRIEVAL_NOT_SOURCE_EVIDENCE".equals(p.basis())
