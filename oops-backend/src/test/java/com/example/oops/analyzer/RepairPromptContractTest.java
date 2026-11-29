@@ -43,7 +43,7 @@ class RepairPromptContractTest {
                     return Optional.of(new VerificationResult(List.of(new Verification("candidate-1",f.assessment("stt-index-0","PASS","그 집")))));
                 });
         var result=CandidateReviewEngine.run(f.client, f.context("그 집 이용자는 수준이 낮아"), new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 3, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 3, false, VerificationContract.BASELINE, false));
         assertThat(result.diagnostics().candidatePipeline().repairCalls()).isOne();
         assertThat(result.findings()).isEmpty();
     }

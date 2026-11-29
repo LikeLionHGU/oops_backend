@@ -42,12 +42,12 @@ final class CandidateReviewRequestFactory {
     }
 
     static String verificationSystem(CandidateReviewEngine.Candidate candidate, int evidenceLimit,
-                                     String reference, CandidateReviewEngine.VerificationFeatures features) {
+                                     String reference, VerificationContract features) {
         return verificationSystem(candidate, evidenceLimit, reference, features, null);
     }
 
     static String verificationSystem(CandidateReviewEngine.Candidate candidate, int evidenceLimit,
-                                     String reference, CandidateReviewEngine.VerificationFeatures features,
+                                     String reference, VerificationContract features,
                                      ExperimentalBatchRendering rendering) {
         String system = candidate.proposal().sourceRelations() == null
                 ? CandidateReviewEngine.verificationPrompt(evidenceLimit)
@@ -57,18 +57,18 @@ final class CandidateReviewRequestFactory {
     }
 
     static String verification(List<CandidateReviewEngine.Candidate> candidates, String failure,
-                               String detail, boolean finalReviewBasisEnabled) {
-        return verification(candidates, failure, detail, finalReviewBasisEnabled, null);
+                               String detail, String contractVersion) {
+        return verification(candidates, failure, detail, contractVersion, null);
     }
 
     static String verification(List<CandidateReviewEngine.Candidate> candidates, String failure,
-                               String detail, boolean finalReviewBasisEnabled, ExperimentalBatchRendering rendering) {
+                               String detail, String contractVersion, ExperimentalBatchRendering rendering) {
         Map<String, ReviewInput.Segment> raw = new LinkedHashMap<>();
         candidates.forEach(candidate -> candidate.raw().forEach(segment -> raw.put(segment.id(), segment)));
         Map<String, Object> request = new LinkedHashMap<>();
         boolean relations = candidates.stream().anyMatch(candidate -> candidate.proposal().sourceRelations() != null);
         request.put("promptRevision", relations ? CandidateReviewEngine.RELATION_REVISION : CandidateReviewEngine.REVISION);
-        if (finalReviewBasisEnabled) request.put("verificationContract", FinalReviewBasisContract.VERSION);
+        if (contractVersion != null) request.put("verificationContract", contractVersion);
         var orderedRaw = raw.values().stream()
                 .sorted(Comparator.comparingLong(ReviewInput.Segment::startMs).thenComparing(ReviewInput.Segment::id)).toList();
         request.put("raw", rendering == null ? CandidateReviewEngine.compact(orderedRaw) : rendering.render(orderedRaw));

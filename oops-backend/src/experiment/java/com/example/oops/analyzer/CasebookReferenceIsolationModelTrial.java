@@ -470,7 +470,7 @@ public final class CasebookReferenceIsolationModelTrial {
                 TextReviewEngine.Result result = CandidateReviewEngine.run(client, context,
                         new CandidateReviewEngine.RunServices(null, library, null),
                         new CandidateReviewEngine.RunOptions(24, 0, false,
-                                new CandidateReviewEngine.VerificationFeatures(false, false, false), false));
+                                VerificationContract.BASELINE, false));
                 var usage = client.videoUsage();
                 usageUsd[0] += usage.costUsd();
                 var row = row(condition, repeat, source.expectedDecisionLocalOnly(), result, client, usage,

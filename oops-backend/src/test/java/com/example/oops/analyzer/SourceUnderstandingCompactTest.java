@@ -103,7 +103,7 @@ class SourceUnderstandingCompactTest {
         f.discovery(List.of(id),f.proposal(id,"그 집"));
         var r=new SourceUnderstanding(null,List.of(new SourceUnderstanding.RelationReading(id,"EVALUATION","NONE",null,"PERSON_OR_BODY",List.of(id),"NOT_APPLICABLE",List.of())));
         f.verification(new Verification("candidate-1",f.assessment(id,"REVIEW_REQUIRED","그 집"),null,r));
-        var analyzer=new SpeechReviewAnalyzer(f.client, 24);analyzer.setSourceUnderstandingEnabled(true);analyzer.setSourceUnderstandingVersion("relations-v3");
+        var analyzer=new SpeechReviewAnalyzer(f.client, 24, new ExperimentalVerificationFeatures(false,false,true,SourceUnderstandingContract.Version.RELATIONS_V3));
         assertThat(analyzer.analyze(c)).hasSize(1);
         var diagnostics=analyzer.consumeReviewResult(c).orElseThrow().diagnostics().candidatePipeline();
         assertThat(diagnostics.revision()).contains(SourceUnderstandingCompact.VERSION);
@@ -116,7 +116,7 @@ class SourceUnderstandingCompactTest {
     @Test void versionSelectionAloneKeepsOffPayloadAndLegacyBehavior() {
         f.discovery(List.of(old.before),f.proposal(old.before,"그 집"));
         f.verification(new Verification("candidate-1",f.assessment(old.before,"PASS","그 집")));
-        var c=f.context("그 집은 조용하다");var analyzer=new SpeechReviewAnalyzer(f.client, 24);analyzer.setSourceUnderstandingVersion("relations-v3");
+        var c=f.context("그 집은 조용하다");var analyzer=new SpeechReviewAnalyzer(f.client, 24, new ExperimentalVerificationFeatures(false,false,false,SourceUnderstandingContract.Version.RELATIONS_V3));
         assertThat(analyzer.analyze(c)).isEmpty();
         assertThat(analyzer.consumeReviewResult(c).orElseThrow().diagnostics().candidatePipeline().revision()).isEqualTo(REVISION);
         var system=org.mockito.ArgumentCaptor.forClass(String.class);
@@ -133,7 +133,7 @@ class SourceUnderstandingCompactTest {
                     ?new CandidateReferenceRepairTest().badId(d):d,null,inputs.size()==1?reading():old.reading()))));
         });
         var result=CandidateReviewEngine.run(f.client, old.context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new VerificationFeatures(false,false,true,RELATIONS_V3), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,false,true,RELATIONS_V3), false));
         assertThat(inputs).hasSize(2);assertThat(inputs.get(0).path("raw")).isEqualTo(inputs.get(1).path("raw"));
         assertThat(inputs.get(0).path("candidates")).isEqualTo(inputs.get(1).path("candidates"));
         assertThat(result.status().name()).isEqualTo("PARTIAL");
@@ -145,7 +145,7 @@ class SourceUnderstandingCompactTest {
         f.discovery(List.of(old.before,old.anchor),old.candidate().proposal());
         f.verification(new Verification("candidate-1",f.assessment(old.anchor,"PASS","그 표현의 뜻을 설명합니다."),null,old.reading()));
         var result=CandidateReviewEngine.run(f.client, old.context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new VerificationFeatures(false,false,true,RELATIONS_V3), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,false,true,RELATIONS_V3), false));
         assertThat(result.status().name()).isEqualTo("PARTIAL");assertThat(result.findings()).isEmpty();
         assertThat(result.diagnostics().candidatePipeline().repairCalls()).isZero();
         assertThat(result.diagnostics().candidatePipeline().evidenceCounts().get(0).sourceUnderstanding().contractFailure())

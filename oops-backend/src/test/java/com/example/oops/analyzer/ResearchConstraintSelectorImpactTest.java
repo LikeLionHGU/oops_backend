@@ -132,7 +132,7 @@ class ResearchConstraintSelectorImpactTest {
             systems.add(inv.getArgument(0));return Optional.empty();
         });
         CandidateReviewEngine.run(fixture.client, fixture.context(first,second), new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 8, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 8, false, VerificationContract.BASELINE, false));
         return systems;
     }
     static String sha(byte[] data)throws Exception{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));}

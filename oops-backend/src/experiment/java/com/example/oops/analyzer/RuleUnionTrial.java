@@ -92,7 +92,7 @@ public final class RuleUnionTrial {
                     client.calls.clear();client.beginVideo(0L);client.beginAnalyzer("rule-union-comparison");
                     long started=System.nanoTime();
                     var result=CandidateReviewEngine.run(client, TrialSupport.context(condition), new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), "ON".equals(arm)));
+                new CandidateReviewEngine.RunOptions(24, 0, false, VerificationContract.BASELINE, "ON".equals(arm)));
                     var usage=client.videoUsage();cost+=usage.costUsd();
                     var row=new LinkedHashMap<String,Object>();
                     row.put("caseId",condition.id());row.put("arm",arm);row.put("repeat",repeat);row.put("labelStatus",condition.labelStatus());

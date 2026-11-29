@@ -11,6 +11,7 @@ public record SpeechReviewProperties(
         @DefaultValue("24") int candidateReviewMaxCandidates,
         @DefaultValue("0") int candidateReviewEvidenceLimit,
         @DefaultValue("false") boolean candidateSourceRelationsEnabled,
+        // Retired production flags: retained only to reject old properties/environment aliases explicitly.
         @DefaultValue("false") boolean finalReviewBasisEnabled,
         @DefaultValue("false") boolean situationFirstVerificationEnabled,
         @DefaultValue("false") boolean sourceUnderstandingEnabled,
@@ -23,5 +24,13 @@ public record SpeechReviewProperties(
             throw new IllegalArgumentException("Candidate budget must be 1..200");
         if (candidateReviewEvidenceLimit < 0)
             throw new IllegalArgumentException("Evidence limit must be nonnegative");
+        if (finalReviewBasisEnabled)
+            throw new IllegalArgumentException("final-review-basis-enabled=true is experiment-only; disable it for the server");
+        if (situationFirstVerificationEnabled)
+            throw new IllegalArgumentException("situation-first-verification-enabled=true is experiment-only; disable it for the server");
+        if (sourceUnderstandingEnabled)
+            throw new IllegalArgumentException("source-understanding-enabled=true is experiment-only; disable it for the server");
+        if (sourceUnderstandingContract == null || !java.util.Set.of("acts-v1", "relations-v2", "relations-v3").contains(sourceUnderstandingContract))
+            throw new IllegalArgumentException("Source understanding contract must be acts-v1, relations-v2 or relations-v3");
     }
 }

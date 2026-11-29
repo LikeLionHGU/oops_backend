@@ -25,7 +25,7 @@ class SourceRelationsTest {
         return f.linkedPass(IDS.get(2),context.transcript().get(2).getText(),IDS.get(0),context.transcript().get(0).getText());
     }
     private TextReviewEngine.Result runRelation() { return CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(false,false,false), false)); }
+                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false)); }
 
     @Test void relationRolesAndRawReachVerifierWithoutHypothesisOrForcedWarning() {
         f.discovery(IDS,proposal(roles())); f.verification(new Verification("candidate-1",pass()));
@@ -53,7 +53,7 @@ class SourceRelationsTest {
         var helper=new ContextExampleSelectionTest();
         var library=helper.library(helper.archive(2),1,3000,"");
         var result=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
         var requests=ArgumentCaptor.forClass(String.class); var systems=ArgumentCaptor.forClass(String.class);
         verify(f.client,times(2)).completeAsJson(systems.capture(),requests.capture(),eq(VerificationResult.class));
         var a=JSON.readTree(requests.getAllValues().get(0)); var b=JSON.readTree(requests.getAllValues().get(1));
@@ -70,7 +70,7 @@ class SourceRelationsTest {
             fixture.discovery(IDS,enabled?new Proposal(IDS.get(2),"TARGET_TREATMENT","결론",List.of(new Quote(IDS.get(2),null)))
                     :proposal(roles()));
             var result=CandidateReviewEngine.run(fixture.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, enabled, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, enabled, VerificationContract.BASELINE, false));
             verify(fixture.client,never()).completeAsJson(anyString(),anyString(),eq(VerificationResult.class));
             assertThat(result.diagnostics().candidatePipeline().candidates().get(0).failureCode()).isEqualTo("PROPOSAL_RELATION_MODE");
             assertThat(result.unassessedSegmentIds()).isNotEmpty();
@@ -81,7 +81,7 @@ class SourceRelationsTest {
         var malformed=new CandidateReviewFixture();
         malformed.discovery(IDS,new Proposal("untrusted-anchor","untrusted-axis","혼입 결론",p.evidence(),roles()));
         var trace=CandidateReviewEngine.run(malformed.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(false,false,false), false)).diagnostics().candidatePipeline().candidates().get(0);
+                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false)).diagnostics().candidatePipeline().candidates().get(0);
         assertThat(trace.anchorId()).isNull(); assertThat(trace.axis()).isNull();
         assertThat(JSON.writeValueAsString(trace)).doesNotContain("untrusted-anchor","untrusted-axis","혼입 결론");
         var repairedLegacy=new CandidateReviewFixture();
@@ -89,7 +89,7 @@ class SourceRelationsTest {
         when(repairedLegacy.client.completeAsJson(anyString(),anyString(),eq(ProposalRepairResult.class)))
                 .thenReturn(Optional.of(new ProposalRepairResult(proposal(roles()))));
         var legacyResult=CandidateReviewEngine.run(repairedLegacy.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, VerificationContract.BASELINE, false));
         assertThat(legacyResult.diagnostics().candidatePipeline().repairs().get(0).finalFailureCode()).isEqualTo("PROPOSAL_REPAIR_SCOPE_CHANGED");
         verify(repairedLegacy.client,never()).completeAsJson(anyString(),anyString(),eq(VerificationResult.class));
     }
@@ -102,7 +102,7 @@ class SourceRelationsTest {
         for(var roles:bad) {
             var fixture=new CandidateReviewFixture(); fixture.discovery(IDS,proposal(roles));
             var result=CandidateReviewEngine.run(fixture.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
             assertThat(result.diagnostics().candidatePipeline().invalidProposals()).isEqualTo(1);
             assertThat(result.diagnostics().candidatePipeline().discoveryRepairCalls()).isZero();
             assertThat(result.findings()).isEmpty();
@@ -145,7 +145,7 @@ class SourceRelationsTest {
         var relations=new SourceRelations(ids.subList(0,8),List.of(),List.of(),List.of(ids.get(8)),List.of());
         fixture.discovery(ids,new Proposal(ids.get(8),"TARGET_TREATMENT",null,List.of(new Quote(ids.get(8),null)),relations));
         var result=CandidateReviewEngine.run(fixture.client, c, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
         assertThat(result.diagnostics().candidatePipeline().candidates().get(0).failureCode()).isEqualTo("PROPOSAL_EVIDENCE_OVER_BUDGET");
         verify(fixture.client,never()).completeAsJson(anyString(),anyString(),eq(VerificationResult.class));
         f.discovery(IDS,new Proposal(IDS.get(2),"TARGET_TREATMENT",null,List.of(new Quote("invented",null)),roles()));
@@ -157,7 +157,7 @@ class SourceRelationsTest {
             when(fixture.client.completeAsJson(anyString(),anyString(),eq(Discovery.class)))
                     .thenReturn(absent?Optional.empty():Optional.of(new Discovery(IDS,null,List.of(),false)));
             var result=CandidateReviewEngine.run(fixture.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
             assertThat(result.unassessedSegmentIds()).containsAll(IDS);
             var trace=result.diagnostics().candidatePipeline().candidates().get(0);
             assertThat(trace.state()).isEqualTo("INVALID_DISCOVERY");
@@ -181,7 +181,7 @@ class SourceRelationsTest {
         fixture.verification(new Verification("candidate-1",
                 fixture.linkedPass("stt-index-10", "대화 10", "stt-index-20", "대화 20")));
         var result=CandidateReviewEngine.run(fixture.client, c, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
         assertThat(result.diagnostics().candidatePipeline().candidates()).singleElement()
                 .extracting(CandidateReviewDiagnostics.Trace::state).isEqualTo("PASS");
         verify(fixture.client).completeAsJson(anyString(),anyString(),eq(VerificationResult.class));
@@ -239,7 +239,7 @@ class SourceRelationsTest {
             // Deliberately mocked PASS even for development positives: this tests wire preservation, not labels.
             fixture.verification(new Verification("candidate-1",decision));
             var result=CandidateReviewEngine.run(fixture.client, inputContext, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
             var requests=ArgumentCaptor.forClass(String.class);
             verify(fixture.client).completeAsJson(anyString(),requests.capture(),eq(VerificationResult.class));
             var body=JSON.readTree(requests.getValue());

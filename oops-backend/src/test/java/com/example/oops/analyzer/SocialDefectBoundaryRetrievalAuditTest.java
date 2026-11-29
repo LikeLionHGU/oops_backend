@@ -171,7 +171,7 @@ class SocialDefectBoundaryRetrievalAuditTest {
                 ContentGenre.GENERAL, List.of(), List.of(), new ReviewInput(raw));
         var services = new CandidateReviewEngine.RunServices(null, library, null);
         var options = new CandidateReviewEngine.RunOptions(24, 0, false,
-                new CandidateReviewEngine.VerificationFeatures(false, false, false), false);
+                VerificationContract.BASELINE, false);
         var result = CandidateReviewEngine.run(client, context, services, options);
 
         ArgumentCaptor<String> discoverySystem = ArgumentCaptor.forClass(String.class);

@@ -71,7 +71,7 @@ class TranscriptFragmentationAuditTest {
                     return Optional.of(new CandidateReviewEngine.Discovery(ids(source.segments()),List.of(),List.of(),false));
                 });
         var result=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 8, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 8, false, VerificationContract.BASELINE, false));
         assertThat(result.diagnostics().candidatePipeline().discoveryCalls()).isOne();
         assertThat(result.diagnostics().candidatePipeline().contextSelections().get(0).exampleIds())
                 .containsExactly("podcast-dev#podcast-childhood-confrontation");

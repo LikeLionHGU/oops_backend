@@ -273,7 +273,7 @@ public final class ContextExperimentTrial {
         var metadata = new TreeMap<>(plan.spec().metadata());
         metadata.put("planSha256", args[2]);
         metadata.put("consent", plan.spec().consent());
-        var options = new CandidateReviewEngine.RunOptions(24, 8, false, new CandidateReviewEngine.VerificationFeatures(false, false, false), false);
+        var options = new CandidateReviewEngine.RunOptions(24, 8, false, VerificationContract.BASELINE, false);
         var store = ExperimentResultStore.create(out, plan.spec().runId(), metadata);
         var runner = new ContextExperimentRunner(client, guidelines, options, store);
         Path specBase = Path.of(plan.specPath()).getParent();

@@ -3,7 +3,7 @@ package com.example.oops.analyzer;
 import java.util.*;
 import static com.example.oops.analyzer.CandidateReviewEngine.*;
 
-/** Opt-in text verification contract. Never changes raw, anchor, discovery windows or references. */
+/** Experiment-only text verification contract. Never changes raw, anchor, windows or references. */
 final class FinalReviewBasisContract {
     static final String VERSION="final-review-basis-text-v1";
     private static final Set<String> EXPRESSION_CATEGORIES=Set.of("GRAPHIC_METAPHOR","SEXUAL","PRIVACY","VIOLENCE");

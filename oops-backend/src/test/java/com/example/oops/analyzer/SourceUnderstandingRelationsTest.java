@@ -131,7 +131,7 @@ class SourceUnderstandingRelationsTest {
             assertThat((String)call.getArgument(0)).contains("MEANING_ANSWER");
             return Optional.of(new VerificationResult(List.of(new Verification("candidate-1",f.assessment(before,"REVIEW_REQUIRED","그 집"),null,r))));
         });
-        var analyzer=new SpeechReviewAnalyzer(f.client, 24);analyzer.setSourceUnderstandingEnabled(true);analyzer.setSourceUnderstandingVersion("relations-v2");
+        var analyzer=new SpeechReviewAnalyzer(f.client, 24, new ExperimentalVerificationFeatures(false,false,true,SourceUnderstandingContract.Version.RELATIONS_V2));
         assertThat(analyzer.analyze(c)).hasSize(1);
         var diagnostics=analyzer.consumeReviewResult(c).orElseThrow().diagnostics().candidatePipeline();
         assertThat(diagnostics.revision()).contains(SourceUnderstandingRelations.VERSION);
@@ -142,7 +142,7 @@ class SourceUnderstandingRelationsTest {
     @Test void selectingV2DoesNotEnableTheFeatureOrChangeOffPayloads() {
         f.discovery(List.of(before),f.proposal(before,"그 집"));
         f.verification(new Verification("candidate-1",f.assessment(before,"PASS","그 집")));
-        var analyzer=new SpeechReviewAnalyzer(f.client, 24);analyzer.setSourceUnderstandingVersion("relations-v2");
+        var analyzer=new SpeechReviewAnalyzer(f.client, 24, new ExperimentalVerificationFeatures(false,false,false,SourceUnderstandingContract.Version.RELATIONS_V2));
         var c=f.context("그 집은 조용하다");assertThat(analyzer.analyze(c)).isEmpty();
         var diagnostics=analyzer.consumeReviewResult(c).orElseThrow().diagnostics().candidatePipeline();
         assertThat(diagnostics.revision()).isEqualTo(REVISION);
@@ -156,7 +156,7 @@ class SourceUnderstandingRelationsTest {
         f.discovery(List.of(before,anchor),candidate().proposal());
         f.verification(new Verification("candidate-1",f.assessment(anchor,"PASS","그 표현의 뜻을 설명합니다."),null,new SourceUnderstanding(reading().acts())));
         var result=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new VerificationFeatures(false,false,true,RELATIONS_V2), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,false,true,RELATIONS_V2), false));
         assertThat(result.status().name()).isEqualTo("PARTIAL");assertThat(result.findings()).isEmpty();
         assertThat(result.diagnostics().candidatePipeline().repairCalls()).isZero();
         assertThat(result.diagnostics().candidatePipeline().evidenceCounts().get(0).sourceUnderstanding().contractFailure())
@@ -172,7 +172,7 @@ class SourceUnderstandingRelationsTest {
                     ?new CandidateReferenceRepairTest().badId(good):good,null,inputs.size()==1?reading():new SourceUnderstanding(reading().acts())))));
         });
         var result=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new VerificationFeatures(false,false,true,RELATIONS_V2), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,false,true,RELATIONS_V2), false));
         assertThat(inputs).hasSize(2);assertThat(inputs.get(0).path("raw")).isEqualTo(inputs.get(1).path("raw"));
         assertThat(inputs.get(0).path("candidates")).isEqualTo(inputs.get(1).path("candidates"));
         assertThat(result.status().name()).isEqualTo("PARTIAL");

@@ -24,25 +24,10 @@ public class SpeechReviewAnalyzer implements ContentAnalyzer {
     private final int maxCandidates;
     private int evidenceLimit;
     private boolean sourceRelationsEnabled;
-    private boolean finalReviewBasisEnabled;
-    private boolean situationFirstEnabled;
-    private boolean sourceUnderstandingEnabled;
+    private final VerificationContract verificationContract;
     private boolean ruleUnionEnabled;
     void setRuleUnionEnabled(boolean enabled) {
         this.ruleUnionEnabled=enabled;
-    }
-    private SourceUnderstandingContract.Version sourceUnderstandingVersion=SourceUnderstandingContract.Version.ACTS_V1;
-    void setSourceUnderstandingVersion(String value) {
-        this.sourceUnderstandingVersion=SourceUnderstandingContract.Version.config(value);
-    }
-    void setSourceUnderstandingEnabled(boolean enabled) {
-        this.sourceUnderstandingEnabled=enabled;
-    }
-    void setSituationFirstEnabled(boolean enabled) {
-        this.situationFirstEnabled=enabled;
-    }
-    void setFinalReviewBasisEnabled(boolean enabled) {
-        this.finalReviewBasisEnabled=enabled;
     }
     void setSourceRelationsEnabled(boolean enabled) {
         this.sourceRelationsEnabled = enabled;
@@ -58,9 +43,14 @@ public class SpeechReviewAnalyzer implements ContentAnalyzer {
     void setGuidelineLibrary(ReviewGuidelineLibrary library) { this.guidelineLibrary = library; }
     public SpeechReviewAnalyzer(OpenAiClient client) { this(client, 24); }
     public SpeechReviewAnalyzer(OpenAiClient client, int maxCandidates) {
+        this(client, maxCandidates, VerificationContract.BASELINE);
+    }
+    /** Explicit experiment/test seam, never a Spring injection path. */
+    SpeechReviewAnalyzer(OpenAiClient client, int maxCandidates, VerificationContract verificationContract) {
         if (maxCandidates < 1 || maxCandidates > 200) throw new IllegalArgumentException("Candidate budget must be 1..200");
         this.openAiClient = client;
         this.maxCandidates = maxCandidates;
+        this.verificationContract = java.util.Objects.requireNonNull(verificationContract);
     }
     private final ThreadLocal<TextReviewEngine.Result> lastResult = new ThreadLocal<>();
 
@@ -75,10 +65,6 @@ public class SpeechReviewAnalyzer implements ContentAnalyzer {
         this.visualReviewer = visualReviewer;
         setEvidenceLimit(settings.candidateReviewEvidenceLimit());
         setSourceRelationsEnabled(settings.candidateSourceRelationsEnabled());
-        setFinalReviewBasisEnabled(settings.finalReviewBasisEnabled());
-        setSituationFirstEnabled(settings.situationFirstVerificationEnabled());
-        setSourceUnderstandingEnabled(settings.sourceUnderstandingEnabled());
-        setSourceUnderstandingVersion(settings.sourceUnderstandingContract());
         setRuleUnionEnabled(settings.ruleCandidateUnionEnabled());
         setGuidelineLibrary(guidelineLibrary);
         setRequestTraces(requestTraces);
@@ -121,10 +107,8 @@ public class SpeechReviewAnalyzer implements ContentAnalyzer {
     }
 
     private CandidateReviewEngine.RunOptions runOptions() {
-        var features = new CandidateReviewEngine.VerificationFeatures(finalReviewBasisEnabled,
-                situationFirstEnabled, sourceUnderstandingEnabled, sourceUnderstandingVersion);
         return new CandidateReviewEngine.RunOptions(maxCandidates, evidenceLimit,
-                sourceRelationsEnabled, features, ruleUnionEnabled);
+                sourceRelationsEnabled, verificationContract, ruleUnionEnabled);
     }
 
     @Override

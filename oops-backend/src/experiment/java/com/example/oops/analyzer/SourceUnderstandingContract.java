@@ -1,8 +1,33 @@
 package com.example.oops.analyzer;
 
+import java.util.*;
+
 /** Observability inside one verification response. Validates provenance/shape, never speech-act truth. */
 final class SourceUnderstandingContract {
     static final String VERSION = "source-understanding-v1";
+    static final Set<String> ACT_TYPES = Set.of("TERM_EXPLANATION", "QUOTED_SPEECH", "DIRECT_REQUEST",
+            "SELF_DESCRIPTION", "SELF_OFFER", "EVALUATION", "OTHER", "UNRESOLVED");
+
+    static String actsFailure(SourceUnderstanding understanding, CandidateReviewEngine.Candidate candidate) {
+        var acts = understanding.acts();
+        if (acts == null || acts.isEmpty() || acts.size() > candidate.raw().size() * ACT_TYPES.size())
+            return "SOURCE_UNDERSTANDING_ACTS";
+        Set<String> allowed = new HashSet<>(); candidate.raw().forEach(s -> allowed.add(s.id()));
+        Set<List<String>> readings = new HashSet<>();
+        for (var act : acts) {
+            if (act == null || act.segmentId() == null || !allowed.contains(act.segmentId()))
+                return "SOURCE_UNDERSTANDING_ID";
+            if (act.actType() == null || !ACT_TYPES.contains(act.actType())) return "SOURCE_UNDERSTANDING_TYPE";
+            if (!readings.add(List.of(act.segmentId(), act.actType()))) return "SOURCE_UNDERSTANDING_DUPLICATE";
+            var ids = act.contextIds();
+            if (ids == null || ids.size() > allowed.size() || ids.stream().anyMatch(id -> id == null || !allowed.contains(id)
+                    || act.segmentId().equals(id)) || new HashSet<>(ids).size() != ids.size())
+                return "SOURCE_UNDERSTANDING_CONTEXT";
+        }
+        if (acts.stream().noneMatch(a -> candidate.proposal().anchorId().equals(a.segmentId())))
+            return "SOURCE_UNDERSTANDING_ANCHOR";
+        return null;
+    }
     enum Version {
         ACTS_V1, RELATIONS_V2, RELATIONS_V3;
         static Version config(String value) {
@@ -74,7 +99,7 @@ final class SourceUnderstandingContract {
         if (!enabled) return understanding == null ? null : "UNEXPECTED_SOURCE_UNDERSTANDING";
         if(understanding==null) return "SOURCE_UNDERSTANDING_REQUIRED";
         if(version==Version.RELATIONS_V3) return SourceUnderstandingCompact.failure(understanding,candidate);
-        String failure=understanding.failure(candidate);if(failure!=null) return failure;
+        String failure=actsFailure(understanding,candidate);if(failure!=null) return failure;
         return version==Version.RELATIONS_V2?SourceUnderstandingRelations.failure(understanding,candidate)
                 :understanding.relations()==null?null:"UNEXPECTED_SOURCE_RELATION_READINGS";
     }

@@ -161,7 +161,7 @@ class CandidateReferenceRepairTest {
             return Optional.of(new VerificationResult(results));
         });
         var r = CandidateReviewEngine.run(f.client, f.context(first, second), new CandidateReviewEngine.RunServices(null, helper.library(distinctExamples(), 1, 3000, ""), null),
-                new CandidateReviewEngine.RunOptions(24, 8, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 8, false, VerificationContract.BASELINE, false));
         var d = r.diagnostics().candidatePipeline();
         assertThat(d.verificationCalls()).isOne();
         assertThat(d.contextSelections()).singleElement().satisfies(s -> {

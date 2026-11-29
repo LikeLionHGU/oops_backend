@@ -99,7 +99,7 @@ class FinalReviewBasisContractTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
     TextReviewEngine.Result runEnabled(AnalysisContext c) { return CandidateReviewEngine.run(f.client, c, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(true,false,false), false)); }
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(true,false,false), false)); }
     @Test void enabledPipelinePublishesIndependentExpressionAndRecordsBothAxes() {
         var c=f.context(text);f.discovery(List.of(id),proposal("TARGET_TREATMENT"));
         when(f.client.completeAsJson(anyString(),anyString(),eq(VerificationResult.class))).thenAnswer(call -> {
@@ -166,12 +166,12 @@ class FinalReviewBasisContractTest {
             return Optional.of(new VerificationResult(List.of(new Verification("candidate-1",expression("SEXUAL"),basis("EXPRESSION_CONTENT")))));
         });
         assertThat(CandidateReviewEngine.run(f.client, f.context(text), new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(true,false,false), false)).status().name()).isEqualTo("SUCCESS");
+                new CandidateReviewEngine.RunOptions(24, 0, true, new ExperimentalVerificationFeatures(true,false,false), false)).status().name()).isEqualTo("SUCCESS");
     }
-    @Test void analyzerOptInActuallyReachesNewEngineContract() {
+    @Test void explicitExperimentContractReachesTheSharedEngine() {
         f.discovery(List.of(id),proposal("TARGET_TREATMENT"));
         f.verification(new Verification("candidate-1",expression("SEXUAL"),basis("EXPRESSION_CONTENT")));
-        var analyzer=new SpeechReviewAnalyzer(f.client, 24);analyzer.setFinalReviewBasisEnabled(true);
+        var analyzer=new SpeechReviewAnalyzer(f.client, 24, new ExperimentalVerificationFeatures(true,false,false));
         var ctx=f.context(text);assertThat(analyzer.analyze(ctx)).hasSize(1);
         assertThat(analyzer.consumeReviewResult(ctx).orElseThrow().diagnostics().candidatePipeline().revision()).contains(FinalReviewBasisContract.VERSION);
     }
@@ -184,7 +184,7 @@ class FinalReviewBasisContractTest {
                 return Optional.of(new VerificationResult(List.of(new Verification("candidate-1",x.assessment(id,"PASS",text)))));
             });
             assertThat(CandidateReviewEngine.run(x.client, x.context(text), new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(enabled,false,false), false)).status().name()).isEqualTo("SUCCESS");
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(enabled,false,false), false)).status().name()).isEqualTo("SUCCESS");
         }
         ((tools.jackson.databind.node.ObjectNode)requests.get(1)).remove("verificationContract");
         assertThat(requests.get(1)).isEqualTo(requests.get(0));

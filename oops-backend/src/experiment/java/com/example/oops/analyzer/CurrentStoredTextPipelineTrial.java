@@ -68,7 +68,7 @@ public final class CurrentStoredTextPipelineTrial {
                 long start=System.nanoTime();
                 // No seeded candidate, hypothesis, expected label or forced finding is passed to the engine.
                 var result=CandidateReviewEngine.run(client,context,new CandidateReviewEngine.RunServices(null,library,null),
-                        new CandidateReviewEngine.RunOptions(24,0,false,new CandidateReviewEngine.VerificationFeatures(false,false,false),false));
+                        new CandidateReviewEngine.RunOptions(24,0,false,VerificationContract.BASELINE,false));
                 var usage=client.videoUsage();cost+=usage.costUsd();
                 var row=new LinkedHashMap<String,Object>();row.put("caseId",request.caseId());row.put("expectedDecision",request.expectedDecision());
                 row.put("elapsedMs",(System.nanoTime()-start)/1_000_000);row.put("status",result.status());row.put("diagnostics",result.diagnostics());

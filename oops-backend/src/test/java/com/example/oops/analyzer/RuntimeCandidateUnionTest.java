@@ -167,7 +167,7 @@ class RuntimeCandidateUnionTest {
     }
     @Test void unsupportedExperimentsFailBeforeCalls() {
         var client=mock(OpenAiClient.class);var c=context("피부를 찢는");
-        var analyzer=new SpeechReviewAnalyzer(client, 24);analyzer.setRuleUnionEnabled(true);analyzer.setFinalReviewBasisEnabled(true);
+        var analyzer=new SpeechReviewAnalyzer(client, 24, new ExperimentalVerificationFeatures(true,false,false));analyzer.setRuleUnionEnabled(true);
         assertThrows(IllegalArgumentException.class,()->analyzer.analyze(c));verifyNoInteractions(client);
     }
     @Test void discoveryFailureIsNotHiddenBySuccessfulRuleVerification() {

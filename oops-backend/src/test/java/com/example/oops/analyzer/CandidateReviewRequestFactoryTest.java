@@ -22,6 +22,8 @@ class CandidateReviewRequestFactoryTest {
                 raw, units, units, batch.contextLimited());
 
         assertThat(built.system()).isEqualTo(CandidateReviewEngine.DISCOVERY_PROMPT + "\nselected-guideline");
+        assertThat(ReviewGuidelineLibrary.retrievalHash(built.system()))
+                .isEqualTo("c58879755802829c99c0d46f56592f334d4cc54dc95540e12a1cc7aaf7781dd3");
         var legacyShape = new LinkedHashMap<>(Map.of(
                 "promptRevision", CandidateReviewEngine.REVISION,
                 "primaryIds", batch.primary().stream().map(ReviewInput.Segment::id).toList(),
@@ -44,14 +46,16 @@ class CandidateReviewRequestFactoryTest {
                 .filter(segment -> segment.type() == com.example.oops.domain.TimelineEventType.SPEECH).toList();
         var candidate = new CandidateReviewEngine.Candidate("candidate-1",
                 fixture.proposal("stt-index-0", "anchor text"), speechRaw, false, false);
-        var features = new CandidateReviewEngine.VerificationFeatures(false, false, false);
+        var features = VerificationContract.BASELINE;
         String expected = CandidateReviewEngine.verificationSystem(
                 CandidateReviewEngine.verificationPrompt(0) + "\nselected-guideline", features);
 
         String system = CandidateReviewRequestFactory.verificationSystem(candidate, 0, "\nselected-guideline", features);
-        String input = CandidateReviewRequestFactory.verification(List.of(candidate), null, null, false);
+        String input = CandidateReviewRequestFactory.verification(List.of(candidate), null, null, null);
 
         assertThat(system).isEqualTo(expected);
+        assertThat(ReviewGuidelineLibrary.retrievalHash(system))
+                .isEqualTo("636b45f1fdbe479930c2afa5ad16a6b55d24bcdaa3b317ace4a1c8128f54d9d4");
         var request = JSON.readTree(input);
         assertThat(request.path("raw").size()).isEqualTo(2);
         assertThat(request.path("candidates").size()).isOne();

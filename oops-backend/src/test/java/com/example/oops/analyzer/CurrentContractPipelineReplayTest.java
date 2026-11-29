@@ -92,7 +92,7 @@ class CurrentContractPipelineReplayTest {
 
         var reviewed = CandidateReviewEngine.run(client, context,
                 new RunServices(null, null, null),
-                new RunOptions(24, 0, false, new VerificationFeatures(false, false, false), false));
+                new RunOptions(24, 0, false, VerificationContract.BASELINE, false));
 
         assertThat(reviewed.status()).isEqualTo(AnalyzerStatus.SUCCESS);
         assertThat(reviewed.findings()).hasSize(1);

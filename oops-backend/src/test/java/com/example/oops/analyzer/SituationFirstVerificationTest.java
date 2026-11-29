@@ -37,7 +37,7 @@ class SituationFirstVerificationTest {
         f.discovery(List.of("stt-index-0"), f.proposal("stt-index-0", "그 집"));
         f.verification(new Verification("candidate-1", f.assessment("stt-index-0", "PASS", "그 집")));
         var result = CandidateReviewEngine.run(f.client, f.context("그 집은 조용하다"), new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,enabled,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,enabled,false), false));
         assertThat(result.status().name()).isEqualTo("SUCCESS");
         assertThat(result.diagnostics().candidatePipeline().revision())
                 .isEqualTo(REVISION + (enabled ? "+" + SituationFirstVerification.VERSION : ""));
@@ -75,7 +75,7 @@ class SituationFirstVerificationTest {
                     ? new CandidateReferenceRepairTest().badId(good) : good))));
         });
         var result = CandidateReviewEngine.run(f.client, f.context("그 집은 조용하다"), new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,true,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,true,false), false));
         assertThat(result.status().name()).isEqualTo("SUCCESS");
         assertThat(inputs).hasSize(2);
         assertThat(inputs.get(0).path("raw")).isEqualTo(inputs.get(1).path("raw"));
@@ -83,7 +83,7 @@ class SituationFirstVerificationTest {
         assertThat(result.diagnostics().candidatePipeline().repairCalls()).isOne();
     }
 
-    @Test void analyzerFlagReachesVerificationAndDoesNotForceReviewToPass() {
+    @Test void explicitExperimentContractReachesVerificationAndDoesNotForceReviewToPass() {
         var f = new CandidateReviewFixture();
         f.discovery(List.of("stt-index-0"), f.proposal("stt-index-0", "그 집"));
         when(f.client.completeAsJson(anyString(), anyString(), eq(VerificationResult.class))).thenAnswer(call -> {
@@ -91,8 +91,7 @@ class SituationFirstVerificationTest {
             return Optional.of(new VerificationResult(List.of(new Verification("candidate-1",
                     f.assessment("stt-index-0", "REVIEW_REQUIRED", "그 집")))));
         });
-        var analyzer = new SpeechReviewAnalyzer(f.client, 24);
-        analyzer.setSituationFirstEnabled(true);
+        var analyzer = new SpeechReviewAnalyzer(f.client, 24, new ExperimentalVerificationFeatures(false,true,false));
         var context = f.context("그 집 이용자는 수준이 낮아");
         assertThat(analyzer.analyze(context)).hasSize(1);
         assertThat(analyzer.consumeReviewResult(context).orElseThrow().diagnostics().candidatePipeline().revision())
@@ -108,7 +107,7 @@ class SituationFirstVerificationTest {
                     f.basis("TARGET_TREATMENT")))));
         });
         var result = CandidateReviewEngine.run(f.f.client, f.context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(true,true,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(true,true,false), false));
         assertThat(result.status().name()).isEqualTo("PARTIAL");
         assertThat(result.findings()).isEmpty();
         assertThat(result.diagnostics().candidatePipeline().candidates()).anySatisfy(t ->

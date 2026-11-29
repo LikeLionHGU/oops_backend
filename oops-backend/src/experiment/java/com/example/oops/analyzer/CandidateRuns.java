@@ -10,7 +10,7 @@ final class CandidateRuns {
 
     static CandidateReviewEngine.RunOptions options(int maxCandidates) {
         return new CandidateReviewEngine.RunOptions(maxCandidates, 8, false,
-                new CandidateReviewEngine.VerificationFeatures(false, false, false), false);
+                VerificationContract.BASELINE, false);
     }
 
     static TextReviewEngine.Result run(OpenAiClient client, AnalysisContext context, int maxCandidates) {

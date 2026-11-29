@@ -46,12 +46,12 @@ final class SourceUnderstandingCompact {
     static String failure(SourceUnderstanding reading,CandidateReviewEngine.Candidate candidate) {
         if(reading.acts()!=null) return "UNEXPECTED_SOURCE_UNDERSTANDING_ACTS";
         var links=reading.relations();
-        if(links==null || links.isEmpty() || links.size()>candidate.raw().size()*SourceUnderstanding.TYPES.size())
+        if(links==null || links.isEmpty() || links.size()>candidate.raw().size()*SourceUnderstandingContract.ACT_TYPES.size())
             return "SOURCE_RELATION_READINGS_REQUIRED";
         // Local key projection only, never filling IDs, modifying model output or converting legacy payloads.
         var keys=links.stream().map(l -> l==null?null:new SourceUnderstanding.ActReading(l.segmentId(),l.actType(),List.of())).toList();
         var projected=new SourceUnderstanding(keys,links);
-        String keyFailure=projected.failure(candidate);
+        String keyFailure=SourceUnderstandingContract.actsFailure(projected,candidate);
         return keyFailure!=null?keyFailure:SourceUnderstandingRelations.failure(projected,candidate,false);
     }
 }

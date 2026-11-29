@@ -112,7 +112,6 @@ final class MechanismVerificationBridge {
         if(verification==null || !request.candidate().candidateId().equals(verification.candidateId()))
             return new CandidateReviewEngine.Validation(null,"BRIDGE_CANDIDATE_ID");
         // Existing output-contract enforcement, including rejecting unsolicited extra experiment fields.
-        return SourceUnderstandingContract.validate(request.candidate(),verification,input,request.evidenceLimit(),
-                false,false,SourceUnderstandingContract.Version.ACTS_V1);
+        return VerificationContract.BASELINE.validate(request.candidate(),verification,input,request.evidenceLimit());
     }
 }

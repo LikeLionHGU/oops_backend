@@ -82,7 +82,7 @@ class C0GuidelineIsolationTest {
                 List.of(new Quote("stt-index-3", "그 집"))));
         f.verification(new Verification("candidate-1", f.assessment("stt-index-3", "PASS", "그 집")));
         runExperimental(f.client, context, new RunServices(null, guidelines, null),
-                new RunOptions(24, 8, false, new VerificationFeatures(false, false, false), false),
+                new RunOptions(24, 8, false, VerificationContract.BASELINE, false),
                 new ExperimentalBatch(List.of("stt-index-3"), contextIds));
         var systems = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(f.client, atLeastOnce()).completeAsJson(systems.capture(), anyString(), any());

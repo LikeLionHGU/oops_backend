@@ -35,7 +35,7 @@ class SourceUnderstandingContractTest {
     }
 
     @Test void actTypesNeverAutomaticallyChoosePassReviewOrUncertain() {
-        for(String type:SourceUnderstanding.TYPES) for(String decision:List.of("PASS","REVIEW_REQUIRED","UNCERTAIN")) {
+        for(String type:SourceUnderstandingContract.ACT_TYPES) for(String decision:List.of("PASS","REVIEW_REQUIRED","UNCERTAIN")) {
             var result=validate(reading(type),decision,true);
             assertThat(result.failureCode()).as(type+"/"+decision).isNull();
             assertThat(result.observation()).isNotNull();
@@ -44,30 +44,30 @@ class SourceUnderstandingContractTest {
 
     @Test void requiresKnownIdsKnownTypesAnchorAndUniqueActPairs() {
         var c=candidate();
-        assertThat(new SourceUnderstanding(null).failure(c)).isEqualTo("SOURCE_UNDERSTANDING_ACTS");
-        assertThat(new SourceUnderstanding(List.of()).failure(c)).isEqualTo("SOURCE_UNDERSTANDING_ACTS");
-        assertThat(new SourceUnderstanding(Arrays.asList((SourceUnderstanding.ActReading)null)).failure(c)).isEqualTo("SOURCE_UNDERSTANDING_ID");
-        assertThat(new SourceUnderstanding(List.of(new SourceUnderstanding.ActReading("outside","OTHER",List.of()))).failure(c))
+        assertThat(SourceUnderstandingContract.actsFailure(new SourceUnderstanding(null),c)).isEqualTo("SOURCE_UNDERSTANDING_ACTS");
+        assertThat(SourceUnderstandingContract.actsFailure(new SourceUnderstanding(List.of()),c)).isEqualTo("SOURCE_UNDERSTANDING_ACTS");
+        assertThat(SourceUnderstandingContract.actsFailure(new SourceUnderstanding(Arrays.asList((SourceUnderstanding.ActReading)null)),c)).isEqualTo("SOURCE_UNDERSTANDING_ID");
+        assertThat(SourceUnderstandingContract.actsFailure(new SourceUnderstanding(List.of(new SourceUnderstanding.ActReading("outside","OTHER",List.of()))),c))
                 .isEqualTo("SOURCE_UNDERSTANDING_ID");
-        assertThat(reading("INVENTED").failure(c)).isEqualTo("SOURCE_UNDERSTANDING_TYPE");
-        assertThat(reading(null).failure(c)).isEqualTo("SOURCE_UNDERSTANDING_TYPE");
+        assertThat(SourceUnderstandingContract.actsFailure(reading("INVENTED"),c)).isEqualTo("SOURCE_UNDERSTANDING_TYPE");
+        assertThat(SourceUnderstandingContract.actsFailure(reading(null),c)).isEqualTo("SOURCE_UNDERSTANDING_TYPE");
         var a=reading("OTHER").acts().get(0);
-        assertThat(new SourceUnderstanding(List.of(a,a)).failure(c)).isEqualTo("SOURCE_UNDERSTANDING_DUPLICATE");
-        assertThat(new SourceUnderstanding(List.of(new SourceUnderstanding.ActReading("stt-index-1","OTHER",List.of(id)))).failure(c))
+        assertThat(SourceUnderstandingContract.actsFailure(new SourceUnderstanding(List.of(a,a)),c)).isEqualTo("SOURCE_UNDERSTANDING_DUPLICATE");
+        assertThat(SourceUnderstandingContract.actsFailure(new SourceUnderstanding(List.of(new SourceUnderstanding.ActReading("stt-index-1","OTHER",List.of(id)))),c))
                 .isEqualTo("SOURCE_UNDERSTANDING_ANCHOR");
     }
 
     @Test void rejectsUnknownDuplicateSelfOrMissingContextButAllowsMultipleActsOnOneLine() {
         List<List<String>> invalid=Arrays.asList(null,List.of("outside"),List.of(id),List.of("stt-index-1","stt-index-1"),Arrays.asList((String)null));
-        for(var ids:invalid) assertThat(new SourceUnderstanding(List.of(new SourceUnderstanding.ActReading(id,"OTHER",ids))).failure(candidate()))
+        for(var ids:invalid) assertThat(SourceUnderstandingContract.actsFailure(new SourceUnderstanding(List.of(new SourceUnderstanding.ActReading(id,"OTHER",ids))),candidate()))
                 .isEqualTo("SOURCE_UNDERSTANDING_CONTEXT");
         var mixed=new SourceUnderstanding(List.of(new SourceUnderstanding.ActReading(id,"TERM_EXPLANATION",List.of()),
                 new SourceUnderstanding.ActReading(id,"DIRECT_REQUEST",List.of("stt-index-1"))));
-        assertThat(mixed.failure(candidate())).isNull();
+        assertThat(SourceUnderstandingContract.actsFailure(mixed,candidate())).isNull();
         var acts=new ArrayList<SourceUnderstanding.ActReading>();
-        for(int i=0;i<candidate().raw().size()*SourceUnderstanding.TYPES.size()+1;i++)
+        for(int i=0;i<candidate().raw().size()*SourceUnderstandingContract.ACT_TYPES.size()+1;i++)
             acts.add(new SourceUnderstanding.ActReading(id,"OTHER",List.of()));
-        assertThat(new SourceUnderstanding(acts).failure(candidate())).isEqualTo("SOURCE_UNDERSTANDING_ACTS");
+        assertThat(SourceUnderstandingContract.actsFailure(new SourceUnderstanding(acts),candidate())).isEqualTo("SOURCE_UNDERSTANDING_ACTS");
     }
 
     @Test void copiesNestedCollectionsAndCannotBypassExistingTargetContract() {
@@ -96,13 +96,13 @@ class SourceUnderstandingContractTest {
         assertThatThrownBy(() -> SourceUnderstandingContract.prompt("unknown")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> SourceUnderstandingContract.prompt(SourceUnderstandingContract.prompt(verificationPrompt(0))))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(verificationSystem(verificationPrompt(0),new VerificationFeatures(false,true,true)))
+        assertThat(verificationSystem(verificationPrompt(0),new ExperimentalVerificationFeatures(false,true,true)))
                 .isEqualTo(SourceUnderstandingContract.prompt(verificationPrompt(0)));
     }
 
     TextReviewEngine.Result runEnabled() {
         return CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new VerificationFeatures(false,false,true), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, new ExperimentalVerificationFeatures(false,false,true), false));
     }
     void discover() { f.discovery(List.of(id,"stt-index-1"),f.proposal(id,text)); }
 
@@ -146,7 +146,7 @@ class SourceUnderstandingContractTest {
 
     @Test void analyzerOptInActuallyReachesObservableContract() {
         discover();f.verification(new Verification("candidate-1",f.assessment(id,"REVIEW_REQUIRED",text),null,reading("EVALUATION")));
-        var analyzer=new SpeechReviewAnalyzer(f.client, 24);analyzer.setSourceUnderstandingEnabled(true);
+        var analyzer=new SpeechReviewAnalyzer(f.client, 24, new ExperimentalVerificationFeatures(false,false,true));
         assertThat(analyzer.analyze(context)).hasSize(1);
         assertThat(analyzer.consumeReviewResult(context).orElseThrow().diagnostics().candidatePipeline().evidenceCounts().get(0)
                 .sourceUnderstanding().provided()).isTrue();
@@ -177,7 +177,7 @@ class SourceUnderstandingContractTest {
                     b.basis("EXPRESSION_CONTENT"),new SourceUnderstanding(List.of(new SourceUnderstanding.ActReading(b.id,"OTHER",List.of())))))));
         });
         var result=CandidateReviewEngine.run(b.f.client, b.f.context(b.text), new CandidateReviewEngine.RunServices(null, null, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new VerificationFeatures(true,true,true), false));
+                new CandidateReviewEngine.RunOptions(24, 0, true, new ExperimentalVerificationFeatures(true,true,true), false));
         assertThat(result.status().name()).isEqualTo("SUCCESS");assertThat(result.findings()).hasSize(1);
         assertThat(result.diagnostics().candidatePipeline().evidenceCounts().get(0).sourceUnderstanding().provided()).isTrue();
     }

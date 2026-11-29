@@ -47,7 +47,7 @@ class CurrentStoredPipelineReplayTest {
                 return Optional.of(JSON.treeToValue(recorded.get("output"),(Class<?>)call.getArgument(2)));
             });
             var result=CandidateReviewEngine.run(client,context,new CandidateReviewEngine.RunServices(null,library,null),
-                    new CandidateReviewEngine.RunOptions(24,0,false,new CandidateReviewEngine.VerificationFeatures(false,false,false),false));
+                    new CandidateReviewEngine.RunOptions(24,0,false,VerificationContract.BASELINE,false));
             assertThat(index.get()).isEqualTo(row.get("calls").size());
             // Historical PARTIAL included bounded-context caveats. Replay the exact same
             // requests/responses, but now only actual missing work may make processing partial.

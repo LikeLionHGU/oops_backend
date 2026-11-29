@@ -79,16 +79,8 @@ final class CandidateReviewEngine {
         public Verification(String id,TextReviewEngine.LlmDecision assessment) { this(id,assessment,null,null); }
         public Verification(String id,TextReviewEngine.LlmDecision assessment,ReviewBasis basis) { this(id,assessment,basis,null); }
     }
-    record VerificationFeatures(boolean finalBasis, boolean situationFirst, boolean sourceUnderstanding,SourceUnderstandingContract.Version understandingVersion) {
-        VerificationFeatures { Objects.requireNonNull(understandingVersion); }
-        VerificationFeatures(boolean basis,boolean situation,boolean understanding) {
-            this(basis,situation,understanding,SourceUnderstandingContract.Version.ACTS_V1);
-        }
-    }
-    static String verificationSystem(String baseline, VerificationFeatures features) {
-        String system = features.finalBasis() ? FinalReviewBasisContract.prompt(baseline) : baseline;
-        return features.sourceUnderstanding() ? SourceUnderstandingContract.prompt(system,features.understandingVersion())
-                : features.situationFirst() ? SituationFirstVerification.prompt(system) : system;
+    static String verificationSystem(String baseline, VerificationContract contract) {
+        return contract.system(baseline);
     }
     public record ProposalRepairResult(Proposal proposal) {}
     public record VerificationResult(List<Verification> verifications) {}
@@ -104,12 +96,12 @@ final class CandidateReviewEngine {
         VerificationScope(String reference,String rawSha256) { this(reference,rawSha256,""); }
     }
     record RunOptions(int maxCandidates, int evidenceLimit, boolean sourceRelationsEnabled,
-                      VerificationFeatures features, boolean ruleUnionEnabled) {
+                      VerificationContract features, boolean ruleUnionEnabled) {
         RunOptions {
             Objects.requireNonNull(features, "Verification features required");
             if (evidenceLimit < 0) throw new IllegalArgumentException("Evidence limit must be nonnegative");
             if (maxCandidates < 1 || maxCandidates > 200) throw new IllegalArgumentException("Candidate budget must be 1..200");
-            if (ruleUnionEnabled && (sourceRelationsEnabled || features.finalBasis() || features.situationFirst() || features.sourceUnderstanding()))
+            if (ruleUnionEnabled && (sourceRelationsEnabled || !features.isBaseline()))
                 throw new IllegalArgumentException("Rule union currently requires the baseline verification contract");
         }
     }
@@ -165,16 +157,13 @@ final class CandidateReviewEngine {
         context.checkActive();
         int maxCandidates=options.maxCandidates(), evidenceLimit=options.evidenceLimit();
         boolean sourceRelationsEnabled=options.sourceRelationsEnabled(), ruleUnionEnabled=options.ruleUnionEnabled();
-        VerificationFeatures features=options.features();
+        VerificationContract features=options.features();
         VisualContextReviewer visual=services.visual();
         ReviewGuidelineLibrary guidelines=services.guidelines();
         var requestTrace=services.requestTrace();
-        boolean finalReviewBasisEnabled = features.finalBasis();
         var stats = new Stats();
         stats.revision = sourceRelationsEnabled ? RELATION_REVISION : REVISION;
-        if(finalReviewBasisEnabled) stats.revision += "+"+FinalReviewBasisContract.VERSION;
-        if(features.sourceUnderstanding()) stats.revision += "+"+SourceUnderstandingContract.version(features.understandingVersion());
-        else if(features.situationFirst()) stats.revision += "+"+SituationFirstVerification.VERSION;
+        stats.revision += features.revisionSuffix();
         if (batches.stream().anyMatch(TextReviewBatchPlanner.Batch::explicitWindow)) {
             stats.rendering = new ExperimentalBatchRendering(input,
                     targets.stream().map(ReviewInput.Segment::id).collect(java.util.stream.Collectors.toSet()));
@@ -430,7 +419,7 @@ final class CandidateReviewEngine {
             String requestSystem = ruleRequest != null ? ruleRequest.system()
                     : CandidateReviewRequestFactory.verificationSystem(group.get(0), evidenceLimit, guidelinePrompt, features, stats.rendering);
             String requestInput = ruleRequest != null ? ruleRequest.user()
-                    : CandidateReviewRequestFactory.verification(group, null, null, finalReviewBasisEnabled, stats.rendering);
+                    : CandidateReviewRequestFactory.verification(group, null, null, features.requestVersion(), stats.rendering);
             try {
                 context.checkActive();
                 response = client.completeAsJson(requestSystem, requestInput,
@@ -459,14 +448,14 @@ final class CandidateReviewEngine {
                 var matches = returned == null || returned.verifications() == null ? List.<Verification>of()
                         : returned.verifications().stream().filter(v -> v != null && c.candidateId().equals(v.candidateId())).toList();
                 Validation validation = matches.size() == 1 ? ruleRequest!=null ? MechanismVerificationBridge.validate(ruleRequest,response,input)
-                        : SourceUnderstandingContract.validate(c, matches.get(0), input, evidenceLimit,finalReviewBasisEnabled,features.sourceUnderstanding(),features.understandingVersion())
+                        : features.validate(c, matches.get(0), input, evidenceLimit)
                         : invalid(responseFailure != null ? responseFailure : matches.isEmpty() ? "MISSING_CANDIDATE" : "DUPLICATE_CANDIDATE");
                 candidateValidations.put(c.candidateId(), validation);
                 initialAssessments.put(c.candidateId(), matches.size() == 1 ? matches.get(0).assessment() : null);
                 verificationReferences.put(c.candidateId(), guidelinePrompt);
                 stats.evidenceCount(c, "INITIAL", matches.size() == 1 ? matches.get(0).assessment() : null,
-                        evidenceLimit, validation.failureCode(), finalReviewBasisEnabled, matches.size()==1?matches.get(0).reviewBasis():null,
-                        features.sourceUnderstanding(),matches.size()==1?matches.get(0).sourceUnderstanding():null,features.understandingVersion());
+                        evidenceLimit, validation.failureCode(), features, matches.size()==1?matches.get(0).reviewBasis():null,
+                        matches.size()==1?matches.get(0).sourceUnderstanding():null);
             }
         }
         // First finish every initial text verification. Then allocate the fixed repair budget
@@ -700,10 +689,9 @@ final class CandidateReviewEngine {
     }
     private static Validation repairContract(OpenAiClient client, Candidate c, ReviewInput input,
                                              String reference, Stats stats, String initial, int evidenceLimit,
-                                             TextReviewEngine.LlmDecision previous, VerificationFeatures features,
+                                             TextReviewEngine.LlmDecision previous, VerificationContract features,
                                              AnalysisContext context,
                                              com.example.oops.service.ReviewRequestTraceStore.Session requestTrace) {
-        boolean finalReviewBasisEnabled=features.finalBasis();
         stats.repairCalls++; stats.verificationCalls++;
         Validation result = invalid("REQUEST_EXCEPTION");
         TextReviewEngine.LlmDecision repaired = null;
@@ -716,7 +704,7 @@ final class CandidateReviewEngine {
             system=(c.proposal().sourceRelations()==null?verificationPrompt(evidenceLimit):SourceRelationPrompts.verification(evidenceLimit))+reference+"\n"+correction;
             system=verificationSystem(system,features);
             if (stats.rendering != null) system = stats.rendering.system(system);
-            request = CandidateReviewRequestFactory.verification(List.of(c), initial, targetDetail(c, previous, initial), finalReviewBasisEnabled, stats.rendering);
+            request = CandidateReviewRequestFactory.verification(List.of(c), initial, targetDetail(c, previous, initial), features.requestVersion(), stats.rendering);
             context.checkActive();
             var response = client.completeAsJson(system, request, VerificationResult.class).orElse(null);
             if (requestTrace != null) requestTrace.record("CANDIDATE_VERIFICATION_REPAIR", system, request, null, response,
@@ -730,15 +718,15 @@ final class CandidateReviewEngine {
                 result = invalid("REPAIR_RESPONSE_SHAPE");
             else {
                 repaired = response.verifications().get(0).assessment();
-                result = SourceUnderstandingContract.validate(c, response.verifications().get(0), input, evidenceLimit,finalReviewBasisEnabled,features.sourceUnderstanding(),features.understandingVersion());
+                result = features.validate(c, response.verifications().get(0), input, evidenceLimit);
             }
             stats.evidenceCount(c, "REPAIR", response != null && response.verifications() != null
                     && response.verifications().size() == 1 && response.verifications().get(0) != null
-                    ? response.verifications().get(0).assessment() : null, evidenceLimit, result.failureCode(), finalReviewBasisEnabled,
+                    ? response.verifications().get(0).assessment() : null, evidenceLimit, result.failureCode(), features,
                     response!=null && response.verifications()!=null && response.verifications().size()==1 && response.verifications().get(0)!=null
                             ?response.verifications().get(0).reviewBasis():null,
-                    features.sourceUnderstanding(),response!=null && response.verifications()!=null && response.verifications().size()==1 && response.verifications().get(0)!=null
-                            ?response.verifications().get(0).sourceUnderstanding():null,features.understandingVersion());
+                    response!=null && response.verifications()!=null && response.verifications().size()==1 && response.verifications().get(0)!=null
+                            ?response.verifications().get(0).sourceUnderstanding():null);
         } catch (java.util.concurrent.CancellationException ex) {
             if (requestTrace != null && !traceRecorded)
                 requestTrace.record("CANDIDATE_VERIFICATION_REPAIR", system, request, null, null, "CANCELLED_BEFORE_RESPONSE");
@@ -1061,7 +1049,7 @@ final class CandidateReviewEngine {
                     ReviewGuidelineLibrary.retrievalHash(JSON.writeValueAsString(c.proposal()))));
         }
         void evidenceCount(Candidate c, String attempt, TextReviewEngine.LlmDecision d, int limit, String failure,
-                           boolean finalReviewBasisEnabled,ReviewBasis basis,boolean understandingEnabled,SourceUnderstanding understanding,SourceUnderstandingContract.Version version) {
+                           VerificationContract features, ReviewBasis basis, SourceUnderstanding understanding) {
             if (evidenceCounts.size() >= MAX_TRACES) return;
             Set<String> segments = new HashSet<>();
             Set<List<String>> pairs = new HashSet<>();
@@ -1073,14 +1061,8 @@ final class CandidateReviewEngine {
                 if (!Set.of("PRIMARY", "TARGET", "CONTEXT").contains(e.role())
                         || c.raw().stream().noneMatch(s -> s.id().equals(e.segmentId()))) invalid++;
             }
-            String returnedAxis=basis==null?null:basis.axis();
-            if(!Set.of("TARGET_TREATMENT","EXPRESSION_CONTENT").contains(returnedAxis==null?"":returnedAxis)) returnedAxis=null;
-            var basisTrace=finalReviewBasisEnabled ? new CandidateReviewDiagnostics.ReviewBasisTrace(
-                    c.proposal().axis(),returnedAxis,basis!=null,
-                    basis==null || basis.evidenceIds()==null?null:basis.evidenceIds().size(),failure==null) : null;
-            String understandingFailure=SourceUnderstandingContract.failure(c,understanding,understandingEnabled,version);
-            var understandingTrace=understandingEnabled ? new CandidateReviewDiagnostics.SourceUnderstandingTrace(
-                    understanding!=null,understandingFailure,understandingFailure==null?understanding:null) : null;
+            var basisTrace = features.basisTrace(c, basis, failure);
+            var understandingTrace = features.understandingTrace(c, understanding);
             evidenceCounts.add(new CandidateReviewDiagnostics.EvidenceCountTrace(c.candidateId(), attempt,
                     d == null || d.evidence() == null ? null : d.evidence().size(), segments.size(), pairs.size(),
                     duplicates, invalid, limit, failure,

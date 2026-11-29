@@ -118,7 +118,7 @@ public final class UtteranceDirectionTrial {
         });
         when(f.client.completeAsJson(anyString(),anyString(),eq(VerificationResult.class))).thenReturn(Optional.empty());
         CandidateReviewEngine.run(f.client, new AnalysisContext(video,ContentGenre.GENERAL,transcript,List.of()), new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, VerificationContract.BASELINE, false));
         var systems=ArgumentCaptor.forClass(String.class);var inputs=ArgumentCaptor.forClass(String.class);
         verify(f.client,times(1)).completeAsJson(systems.capture(),inputs.capture(),eq(VerificationResult.class));
         return pair(id,status,expected,relation,unsupported,systems.getValue(),inputs.getValue());

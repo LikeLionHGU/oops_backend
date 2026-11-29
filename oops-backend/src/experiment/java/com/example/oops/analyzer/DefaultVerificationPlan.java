@@ -33,7 +33,7 @@ public final class DefaultVerificationPlan {
         var requests=new ArrayList<Request>();
         for(int repeat=1;repeat<=2;repeat++) for(var t:source.tasks()) {
             String system=CandidateReviewEngine.verificationSystem(CandidateReviewEngine.verificationPrompt(0),
-                    new CandidateReviewEngine.VerificationFeatures(false,false,false))+"\n"+reference(t.baselineSystem());
+                    VerificationContract.BASELINE)+"\n"+reference(t.baselineSystem());
             var input=(tools.jackson.databind.node.ObjectNode)JSON.readTree(t.input());
             check(!input.at("/candidates/0").has("sourceRelations"),"Default discovery candidate required");
             input.put("promptRevision",CandidateReviewEngine.REVISION);

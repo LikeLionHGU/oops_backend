@@ -91,7 +91,7 @@ public final class RuleUnionSavedReplay {
         var tape=new Tape(row.path("calls"));var library=new ReviewGuidelineLibrary(TrialSupport.resources(plan.runtimeText()),
                 true,"classpath:frozen.json",6000,3,3000,"",true);library.load();
         var result=CandidateReviewEngine.run(tape.client(), TrialSupport.context(matches.get(0)), new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), "ON".equals(row.path("arm").asText())));
+                new CandidateReviewEngine.RunOptions(24, 0, false, VerificationContract.BASELINE, "ON".equals(row.path("arm").asText())));
         Map<String,Object> out=new LinkedHashMap<>();out.put("caseId",row.path("caseId").asText());out.put("arm",row.path("arm").asText());
         out.put("repeat",row.path("repeat").asInt());out.put("oldStatus",row.path("status").asText());out.put("status",result.status());
         out.put("completeRequestCoverage",tape.missing==0);out.put("missingRequests",tape.missing);out.put("consumedSavedCalls",tape.consumed);

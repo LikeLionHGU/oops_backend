@@ -86,7 +86,7 @@ class GuidelineBoundaryWiringTest {
                         fixture.assessment("stt-index-0", "PASS", item.speech().get(0))))));
             });
             var result = CandidateReviewEngine.run(fixture.client, context, new CandidateReviewEngine.RunServices(null, after, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, VerificationContract.BASELINE, false));
             assertThat(systems).hasSize(1).allSatisfy(system -> assertThat(system).contains(BOUNDARY));
             assertThat(systems.get(0).substring(systems.get(0).indexOf("contextReference=")))
                     .isEqualTo(discoverySystems.get(0).substring(discoverySystems.get(0).indexOf("contextReference=")));

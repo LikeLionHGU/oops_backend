@@ -519,7 +519,7 @@ public final class CrossCasebookDevelopmentProbeTrial {
                 var analyzed = CandidateReviewEngine.run(client, context,
                         new CandidateReviewEngine.RunServices(null, library, null),
                         new CandidateReviewEngine.RunOptions(24, 0, false,
-                                new CandidateReviewEngine.VerificationFeatures(false, false, false), false));
+                                VerificationContract.BASELINE, false));
                 var usage = client.videoUsage(); totalUsageUsd += usage.costUsd();
                 var row = resultRow(index, sample, arm, (System.nanoTime() - started) / 1_000_000,
                         analyzed, client, usage); rows.add(row);

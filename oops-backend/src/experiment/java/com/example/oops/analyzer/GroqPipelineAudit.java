@@ -97,7 +97,7 @@ public final class GroqPipelineAudit {
                 client.calls.clear(); client.beginVideo(0L); client.beginAnalyzer("groq-paired-text-audit");
                 var condition = new TrialSupport.Condition(c.id(), c.labelStatus(), c.raw());
                 var result = CandidateReviewEngine.run(client, TrialSupport.context(condition), new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, VerificationContract.BASELINE, false));
                 var usage = client.videoUsage(); cost += usage.costUsd();
                 var row = new LinkedHashMap<String,Object>(); row.put("id", c.id()); row.put("labelStatus", c.labelStatus());
                 row.put("status", result.status()); row.put("diagnostics", result.diagnostics()); row.put("evaluations", result.evaluations());

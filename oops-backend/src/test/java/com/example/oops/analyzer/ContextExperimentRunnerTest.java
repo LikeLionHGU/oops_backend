@@ -14,7 +14,7 @@ import static org.mockito.Mockito.*;
 /** Experiment A runner and write-once result store. Mocked model; shape only, not accuracy. */
 class ContextExperimentRunnerTest {
     private final CandidateReviewFixture f = new CandidateReviewFixture();
-    private final RunOptions options = new RunOptions(24, 8, false, new VerificationFeatures(false, false, false), false);
+    private final RunOptions options = new RunOptions(24, 8, false, VerificationContract.BASELINE, false);
 
     private void discoveryReturnsNoCandidateForEachPrimary() {
         when(f.client.completeAsJson(anyString(), anyString(), eq(Discovery.class))).thenAnswer(invocation -> {

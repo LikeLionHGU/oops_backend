@@ -361,7 +361,7 @@ public final class SocialDefectCurrentModelTrial {
                     var result = CandidateReviewEngine.run(client, context,
                             new CandidateReviewEngine.RunServices(null, library, null),
                             new CandidateReviewEngine.RunOptions(24, 0, false,
-                                    new CandidateReviewEngine.VerificationFeatures(false, false, false), false));
+                                    VerificationContract.BASELINE, false));
                     var usage = client.videoUsage();
                     totalUsageUsd += usage.costUsd();
                     var row = new LinkedHashMap<String, Object>();

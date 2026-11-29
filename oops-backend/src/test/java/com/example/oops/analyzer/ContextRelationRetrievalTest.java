@@ -151,7 +151,7 @@ class ContextRelationRetrievalTest {
                 ids.stream().map(id -> new Quote(id,null)).toList(),roles));
         f.verification(new Verification("candidate-1",f.linkedPass(ids.get(1),EVALUATION,ids.get(0),SITUATION)));
         var result=CandidateReviewEngine.run(f.client, context, new CandidateReviewEngine.RunServices(null, library, null),
-                new CandidateReviewEngine.RunOptions(24, 0, true, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, true, VerificationContract.BASELINE, false));
         var rolesCaptor=ArgumentCaptor.forClass(ContextRelationRetrieval.Query.class);
         verify(library).select(eq(TimelineEventType.SPEECH),anyCollection(),startsWith("unit-"),anyCollection(),anySet(),rolesCaptor.capture());
         assertThat(rolesCaptor.getValue().present()).isTrue();

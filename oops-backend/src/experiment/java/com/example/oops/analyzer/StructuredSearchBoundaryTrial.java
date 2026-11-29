@@ -203,7 +203,7 @@ public final class StructuredSearchBoundaryTrial {
                 strictClient.beginVideo(0L);strictClient.beginAnalyzer("schema-preflight");
                 var probe=CandidateReviewEngine.run(strictClient, TrialSupport.context(
                         new TrialSupport.Condition(c.id(),c.labelStatus(),c.raw())), new CandidateReviewEngine.RunServices(null, on, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, VerificationContract.BASELINE, false));
                 var usage=strictClient.videoUsage();cost+=usage.costUsd();
                 boolean ready=probe.status().name().equals("SUCCESS") && probe.findings().isEmpty() && probe.unassessedSegmentIds().isEmpty()
                         && strictClient.failureCount()==0 && usage.calls()==strictClient.calls.size() && !budget.exhausted;
@@ -220,7 +220,7 @@ public final class StructuredSearchBoundaryTrial {
                 long started = System.nanoTime();
                 var condition = new TrialSupport.Condition(c.id(),c.labelStatus(),c.raw());
                 var result = CandidateReviewEngine.run(client, TrialSupport.context(condition), new CandidateReviewEngine.RunServices(null, searchEnabled(p,arm)?on:off, null),
-                new CandidateReviewEngine.RunOptions(24, 0, false, new CandidateReviewEngine.VerificationFeatures(false,false,false), false));
+                new CandidateReviewEngine.RunOptions(24, 0, false, VerificationContract.BASELINE, false));
                 var usage = client.videoUsage(); cost+=usage.costUsd();
                 var row = new LinkedHashMap<String,Object>(); row.put("caseId",c.id()); row.put("arm",arm); row.put("repeat",repeat);
                 row.put("labelStatus",c.labelStatus()); row.put("expectedDecision",c.expectedDecision()); row.put("status",result.status());

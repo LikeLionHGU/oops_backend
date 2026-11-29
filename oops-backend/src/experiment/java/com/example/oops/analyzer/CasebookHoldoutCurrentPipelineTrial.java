@@ -439,7 +439,7 @@ public final class CasebookHoldoutCurrentPipelineTrial {
                     var result = CandidateReviewEngine.run(client, context,
                             new CandidateReviewEngine.RunServices(null, library, null),
                             new CandidateReviewEngine.RunOptions(24, 0, false,
-                                    new CandidateReviewEngine.VerificationFeatures(false, false, false), false));
+                                    VerificationContract.BASELINE, false));
                     var usage = client.videoUsage(); cost += usage.costUsd();
                     var diagnostics = result.diagnostics();
                     var pipeline = diagnostics == null ? null : diagnostics.candidatePipeline();
