@@ -1,0 +1,160 @@
+{
+  "schemaVersion": "historical-replay-lifecycle-1",
+  "reviewedOn": "2026-11-29",
+  "expectedTests": 17,
+  "policy": {
+    "runtimeMutation": false,
+    "renewExpiry": false,
+    "rewriteApprovals": false,
+    "providerCalls": false,
+    "deleteArtifacts": false,
+    "classificationIsTestPass": false
+  },
+  "artifacts": {
+    "current-runtime": "guidelines/runtime.json",
+    "preview": "experiments/speech-act-mechanism-20261023-verified/preview-runtime.json",
+    "preview-queries": "experiments/speech-act-mechanism-20261023-verified/queries.json",
+    "preview-registry": "experiments/speech-act-mechanism-20261023-verified/development-use-registry.json",
+    "preview-results": "experiments/speech-act-mechanism-20261023-verified/selector-audit.json",
+    "v4-before": "legacy/runtime-history/aa8e90044981fe403aa4ddce1c04102794ac54b4d828dc7d93a3e20e8aeaccbc.json",
+    "v4-after": "legacy/runtime-history/f08f1dc40890e67871d1194b8acf67bd0e5d97ec382594412a5f37f058de1907.json",
+    "approved-64-runtime": "legacy/runtime-history/6280ad8b45ccffc1a8029514ff41f8003d2834a2bf4f724386cb2f020643efaf.json",
+    "d05-65-runtime": "experiments/d05-taekwondo-belt-standard-devaluation-preview-20261026/runtime.json",
+    "d05-preflight": "experiments/d05-taekwondo-belt-standard-devaluation-preview-20261026/paired-asset-preflight-20261026-v3.json",
+    "d05-review": "research/d05-taekwondo-belt-standard-devaluation-review-20261026.json",
+    "d05-intake": "research/d05-taekwondo-belt-standard-devaluation-intake-20261026.json",
+    "d05-plan": "experiments/d05-casebook-addition-results-20261026/plan.json",
+    "d05-authorization": "experiments/d05-casebook-addition-results-20261026/authorization.json",
+    "d05-results": "experiments/d05-casebook-addition-results-20261026/results.json",
+    "probe-inputs": "evaluation/development-probe-practice-value-20261026/materialized-inputs.json",
+    "probe-selectors": "evaluation/development-probe-practice-value-20261026/input-selectors.json",
+    "probe-plan": "experiments/cross-casebook-development-probe-20261026-v1/plan.json",
+    "probe-authorization": "experiments/cross-casebook-development-probe-20261026-v1/execution-001/authorization.json",
+    "probe-results": "experiments/cross-casebook-development-probe-20261026-v1/execution-001/results.json",
+    "holdout-review": "evaluation/holdout-context-video104-20261026/review.json",
+    "holdout-source": "experiments/longform-five-20261022-YU6AFm/QIruuFE4ZcE/transcript-104.json",
+    "holdout-plan": "experiments/holdout-video104-current-pipeline-results-20261026-v1/plan.json",
+    "holdout-authorization": "experiments/holdout-video104-current-pipeline-results-20261026-v1/authorization.json",
+    "holdout-results": "experiments/holdout-video104-current-pipeline-results-20261026-v1/results.json",
+    "social-plan": "experiments/social-defect-current-model-plan-20261026-v1/plan.json",
+    "social-unit": "context-units/podcast-social-defect.json",
+    "social-source": "context-sources/podcast-social-defect-20261024.json",
+    "social-positive-review": "experiments/podcast-Duvb0IftlbI-20261024/human-review.json",
+    "social-normal-review": "experiments/social-defect-boundary-review-20261025/human-review.json",
+    "social-authorization": "experiments/social-defect-current-model-results-20261026-v1/authorization.json",
+    "social-results": "experiments/social-defect-current-model-results-20261026-v1/results.json",
+    "stored-plan": "experiments/current-stored-pipeline-20261023-plan-v2/plan.json",
+    "stored-results": "experiments/current-stored-pipeline-20261023-results/results.json",
+    "old-context-plan": "experiments/current-context-20261023-plan/plan.json",
+    "audience-review": "experiments/audience-boundary-draft-20261022/cases.json",
+    "reference-results": "experiments/text-boundary-37-20261014/results.json"
+  },
+  "pinnedArtifacts": {
+    "approved-64-runtime": "6280ad8b45ccffc1a8029514ff41f8003d2834a2bf4f724386cb2f020643efaf",
+    "d05-65-runtime": "7fb8811ca5ad64988bec990b62fc0adb434570105ae998c8ba60e1e5e41eb037",
+    "v4-before": "aa8e90044981fe403aa4ddce1c04102794ac54b4d828dc7d93a3e20e8aeaccbc",
+    "v4-after": "f08f1dc40890e67871d1194b8acf67bd0e5d97ec382594412a5f37f058de1907"
+  },
+  "groups": [
+    {
+      "id": "speech-act-preview",
+      "lifecycle": "ARCHIVE_ONLY",
+      "reason": "만료된 44개 preview에 대한 과거 선택·보충·순위 탐침. 새 검색 채택 근거로 재사용하지 않는다.",
+      "observedStatus": "FAILED",
+      "messageContains": "EXPIRED",
+      "tests": [
+        "ContextAssetRetrievalAuditTest#auditFrozenDevelopmentQueriesAgainstActiveAndContextOnlyPreview",
+        "ContextBoundaryWiringTest#productionSupplementCannotRestoreExcludedFamily",
+        "ContextBoundaryWiringTest#productionSelectionSupplementsFrozenMissingBoundariesAndReportsTheChange",
+        "ContextFitRankingPreviewTest#diagnoseFrozenQueriesAndCompareTopicFocusedSearchMetadata",
+        "ContextFitRankingPreviewTest#auditOtherTopicsWithRealRetrievalAssetsWithoutAssigningVerdicts",
+        "ContextFitRankingPreviewTest#compareSameFrozenPoolWithOriginalBudgetWithoutProviderCalls"
+      ],
+      "artifacts": ["preview", "preview-queries", "preview-registry", "preview-results", "current-runtime"],
+      "restoration": "재개하려면 preview 전체 묶음·당시 selector 코드·당시 시각을 격리 환경에 복원한다. 유효기간 연장이나 현행 사전 교체로 통과시키지 않는다. 현재 순위 시험은 새 계획으로 별도 작성한다."
+    },
+    {
+      "id": "v4-boundary-wiring",
+      "lifecycle": "ARCHIVE_ONLY",
+      "reason": "v4 경계 분리 ablation이며 현재 v7 품질 회귀가 아니다. 두 v4 snapshot 모두 만료됐다.",
+      "observedStatus": "FAILED", "messageContains": "EXPIRED",
+      "tests": ["GuidelineBoundaryWiringTest#splitBoundaryIsSelectedAndFrozenIntoActualCandidateRequestWithoutProvider"],
+      "artifacts": ["v4-before", "v4-after"],
+      "restoration": "두 SHA 고정 v4 파일과 당시 프롬프트·selector를 함께 복원해야 한다. 현행 검증으로의 이식은 새로운 시험이지 역사 재현이 아니다."
+    },
+    {
+      "id": "reference-only-v37",
+      "lifecycle": "ARCHIVE_ONLY",
+      "reason": "옛 72호출 준비 계약. 현재는 만료된 기준 사전에서 Reference unavailable로 중단된다.",
+      "observedStatus": "FAILED", "messageContains": "Reference unavailable",
+      "tests": ["ReferenceOnlyTrialTest#privatePlanReproducesSavedSystemsAndPreservesDGroupsWhenAvailable"],
+      "artifacts": ["reference-results", "v4-before", "current-runtime"],
+      "restoration": "text-boundaries-37 fixture·FROZEN_PREFIX_SHA·당시 비교 runtime을 확인해야 한다. 현재 runtime과의 비교는 당시 결과 재현이 아니며 72회 유료 호출은 승인하지 않는다."
+    },
+    {
+      "id": "paid-context-contract",
+      "lifecycle": "ARCHIVE_ONLY",
+      "reason": "과거 유료 계획이 linked-PASS all-axes 이전 계약이어서 기존 assumption으로 건너뛴다.",
+      "observedStatus": "SKIPPED", "messageContains": "earlier verification contract",
+      "tests": ["ContextBoundaryWiringTest#approvedContrastIsTheOnlyReferenceChangeFromThePaidBaseline"],
+      "artifacts": ["old-context-plan", "audience-review"],
+      "restoration": "옛 요청 원문·승인·사례 참고를 보관한다. 현재 계약 비교가 필요하면 새 요청과 승인으로 준비하고 기존 계획을 수정하지 않는다."
+    },
+    {
+      "id": "stored-pipeline",
+      "lifecycle": "RESTORE_REPLAY",
+      "reason": "저장 응답→융합→카드 매핑의 복원용. contract49 창 변경으로 기존 Disabled 상태다.",
+      "observedStatus": "SKIPPED", "messageContains": null,
+      "tests": ["CurrentStoredPipelineReplayTest#recordedResponsesTraverseEngineFusionAndReportCardMappingWithoutNewCalls"],
+      "artifacts": ["stored-plan", "stored-results"],
+      "codeAnchor": "ec4cf79babe56231a23bab54d7082ee6f59c2270",
+      "restoration": "plan.implementation 해시·내장 runtime·저장 system/input/output을 보존. codeAnchor는 검사 도입 이력일 뿐 전체 소스 일치 보증이 아니다. 격리 환경에서 일치하는 구현을 먼저 찾고 저장 응답 mock으로만 재생한다. 현재 Disabled 해제나 창 조작은 하지 않는다."
+    },
+    {
+      "id": "holdout-104",
+      "lifecycle": "RESTORE_REPLAY",
+      "reason": "검수 당시 6280... 사전 해시와 현재 runtime이 다르므로 정답 변경 없이 중단된 것이다.",
+      "observedStatus": "FAILED", "messageContains": "Runtime changed since label review",
+      "tests": ["CasebookHoldoutCurrentPipelineTrialTest#loadsOnlyTheThreeUserReviewedExcerptWindows", "CasebookHoldoutCurrentPipelineTrialTest#offlinePreflightPinsCurrentRuntimeRetrievalAndMakesNoProviderCalls"],
+      "artifacts": ["holdout-review", "holdout-source", "holdout-plan", "holdout-authorization", "holdout-results", "approved-64-runtime", "current-runtime"],
+      "restoration": "review의 전사·runtime 해시 및 plan 구현 해시를 격리 사본과 대조한다. runtimeDictionarySha256AtReview를 현재 값으로 바꾸지 않는다. 현행 기준 재평가는 새 계획이며 과거 호출 승인을 재사용하지 않는다."
+    },
+    {
+      "id": "social-defect",
+      "lifecycle": "RESTORE_REPLAY",
+      "reason": "승인 source/unit/review 검사 이후 Runtime drift로 실패한다. 기존 양성·정상 승인은 유지한다.",
+      "observedStatus": "FAILED", "messageContains": "Runtime drift",
+      "tests": ["SocialDefectCurrentModelTrialTest#frozenPlanLoadsExactApprovedPositiveAndNormalInputsOffline", "SocialDefectCurrentModelTrialTest#preflightLocksRuntimeRetrievalInputsAndNoProviderCalls"],
+      "artifacts": ["social-plan", "social-unit", "social-source", "social-positive-review", "social-normal-review", "social-authorization", "social-results", "approved-64-runtime", "current-runtime"],
+      "codeAnchor": "632308de080854d5eca71dbe7f021eb6e3ef2e1e",
+      "restoration": "codeAnchor는 계획에 기록된 base이며 이후 실행기와 모든 구현 해시 일치를 추가 확인해야 한다. 6280... 사전과 양쪽 원문·승인 해시를 격리 환경에서 연결한다. 모델 재실행이 아닌 준비·저장 결과 검사가 기본이다."
+    },
+    {
+      "id": "d05-addition",
+      "lifecycle": "RESTORE_REPLAY",
+      "reason": "현재 64개 사전과 과거 65개 preview의 refreshOrDeleteBy가 달라 동일사례추가 대조가 중단된다. 이것만으로 판단 정책 변경이라고 해석하지 않는다.",
+      "observedStatus": "FAILED", "messageContains": "Top-level runtime policy/settings changed",
+      "tests": ["D05CasebookAdditionPreflightTest#onlyApprovedD05ExampleChangesDiscoveryContextForPositiveAndSyntheticNormalControl"],
+      "artifacts": ["approved-64-runtime", "d05-65-runtime", "d05-preflight", "d05-review", "d05-intake", "d05-plan", "d05-authorization", "d05-results", "current-runtime"],
+      "restoration": "preflight가 고정한 6280.../7fb8... 쌍, 검수·intake·선택 요청을 함께 복원한다. 날짜 차이를 무시하는 식으로 assertOnlyDerivedD05ReferencesChanged를 약화하지 않는다."
+    },
+    {
+      "id": "cross-casebook-probe",
+      "lifecycle": "RESTORE_REPLAY",
+      "reason": "D05 사전 대조 뒤 runtime이 바뀌어 preflight 연결 해시가 거부한다.",
+      "observedStatus": "FAILED", "messageContains": "Runtime drifted after D05 preflight",
+      "tests": ["CrossCasebookDevelopmentProbeTrialTest#freezesThreeLabelFreeCasesAndExactApprovedBoundsWithoutProviderCalls"],
+      "artifacts": ["probe-selectors", "probe-inputs", "probe-plan", "probe-authorization", "probe-results", "d05-preflight", "approved-64-runtime", "d05-65-runtime"],
+      "restoration": "선택 ID→물리화 전사→두 runtime→D05 preflight→실행 계획의 해시 사슬을 복원한다. 현재 source/승인/정답은 수정하지 않는다. 현행 입력 변조 거부 검사는 currentDatasetTest에 남긴다."
+    },
+    {
+      "id": "optional-source-projection",
+      "lifecycle": "ARCHIVE_ONLY",
+      "reason": "두 명시 환경변수 미설정으로 source audit replay를 실행하지 않았다. 누락·불허 자료를 자동 탐색하지 않는다.",
+      "observedStatus": "SKIPPED", "messageContains": "Set both OOPS_CASEBOOK_AUDIT_RUNTIME and OOPS_CASEBOOK_AUDIT_RECORD",
+      "tests": ["SourceExcerptRetrievalBaselineTest#replaysHashPinnedSourceProjectionAndObservedSelectorResults"],
+      "artifacts": [],
+      "restoration": "OOPS_CASEBOOK_AUDIT_RUNTIME/OOPS_CASEBOOK_AUDIT_RECORD는 재개 시에만 명시한다. 이 분류 작업은 기존 provenance 정책을 바꾸거나 원문을 열지 않는다. metadata·detached digest·기존 source policy와 합성 변조 검사는 보존한다."
+    }
+  ]
+}
