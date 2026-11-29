@@ -1,5 +1,16 @@
 # OoPs?! AI 분석 로직
 
+## 2026-11-29 미채택 검증 실험의 운영 격리
+
+Spring 발언 분석은 `VerificationContract.BASELINE`만 사용한다. 최종 근거·상황 우선·행위/관계 기록 전용 클래스 5개와 조합 adapter는 `src/experiment`에서만 실행되며 배포 JAR에 없다. 기존 공통 엔진을 사용하므로 탐색·복구 엔진 복사본은 만들지 않았다. 기본 판단 문구·사례 검색·OCR은 변경하지 않았다.
+
+- `FINAL_REVIEW_BASIS_ENABLED`, `SITUATION_FIRST_VERIFICATION_ENABLED`, `SOURCE_UNDERSTANDING_ENABLED` 또는 대응 `oops.analysis.*` 설정이 true이면 **시작 오류**다. 제거하거나 false로 둬야 한다. YAML 항목은 옛 환경변수를 무시하지 않기 위한 가드이며 더 이상 서버 기능 스위치가 아니다.
+- `SOURCE_UNDERSTANDING_CONTRACT`는 알려진 옛 버전명만 허용하지만 서버 검증 경로를 선택하지 않는다. 연구용 명시 호출만 `ExperimentalVerificationFeatures`로 옛 계약을 실행할 수 있다.
+- 과거 응답·진단의 `reviewBasis`/`sourceUnderstanding` 데이터 형식은 유지한다. 현재 모델 응답에 요청하지 않은 필드가 오면 이전과 같이 거부한다.
+- 원문 관계 전달(`CANDIDATE_SOURCE_RELATIONS_ENABLED`)과 규칙 후보 보충(`RULE_CANDIDATE_UNION_ENABLED`)은 여전히 기본 OFF이며 서로 동시에 켤 수 없다. 이번 L5 격리와 별개다.
+
+기본 Java 1,332건·현행 사례 계약 35건·사례 추가 도구 89건과 JAR 분리 검사를 통과했다. 실제 모델 정확도를 재측정한 것은 아니다. 완료 기준과 남은 작업은 [단계별 리뷰](../reviews/분석-파이프라인-단계별-리뷰.md)를 따른다. 아래 날짜별 설명은 과거 구현 이력이다.
+
 ## 2026-11-28 기본 OFF 기능 설정 검사
 
 기본 후보 탐색→검증, 사례 검색, OCR·선택 프레임 경로는 그대로다. 기본 OFF 실험 다섯 개는 설정을 켜면 실행되므로 아직 삭제하지 않았다. `rule-candidate-union-enabled=true`는 `candidate-source-relations-enabled`, `final-review-basis-enabled`, `situation-first-verification-enabled`, `source-understanding-enabled` 중 하나라도 true이면 기존 엔진 계약상 지원하지 않는다. 이제 분석 요청을 받은 뒤가 아니라 **Spring 시작 시** 같은 계약으로 거부한다. 유효 설정의 모델 요청은 바뀌지 않는다.
