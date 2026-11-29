@@ -15,10 +15,11 @@ import build_incident_dataset as builder
 from test_incident_publish import setup
 
 
-def test_production_verification_contract_is_bound_in_intake_and_evaluation_plans():
+@pytest.mark.parametrize("contract", ["VerificationContract", "ProposalContract", "CandidateReviewRequestFactory"])
+def test_production_contracts_are_bound_in_intake_and_evaluation_plans(contract):
     import incident_intake
     repo = Path(__file__).resolve().parents[2]
-    name = "oops-backend/src/main/java/com/example/oops/analyzer/VerificationContract.java"
+    name = f"oops-backend/src/main/java/com/example/oops/analyzer/{contract}.java"
     expected = tool.digest((repo / name).read_bytes())
     assert tool.implementation_hashes()[name] == expected
     assert incident_intake.implementation_hashes()[name] == expected
